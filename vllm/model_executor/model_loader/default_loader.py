@@ -271,9 +271,12 @@ class DefaultModelLoader(BaseModelLoader):
             with target_device:
                 model = initialize_model(vllm_config=vllm_config)
 
+            print(model)
+
             weights_to_load = {name for name, _ in model.named_parameters()}
             loaded_weights = model.load_weights(
                 self.get_all_weights(model_config, model))
+
             self.counter_after_loading_weights = time.perf_counter()
             logger.info(
                 "Loading weights took %.2f seconds",
