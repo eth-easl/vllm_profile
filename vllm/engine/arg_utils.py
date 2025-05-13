@@ -388,6 +388,11 @@ class EngineArgs:
     use_tqdm_on_load: bool = LoadConfig.use_tqdm_on_load
     pt_load_map_location: str = LoadConfig.pt_load_map_location
 
+    # added for profiling
+    profile_prefill: bool = False
+    profile_decode: bool = False
+    profile_full: bool = False
+
     def __post_init__(self):
         # support `EngineArgs(compilation_config={...})`
         # without having to manually construct a
@@ -854,6 +859,7 @@ class EngineArgs:
         return engine_args
 
     def create_model_config(self) -> ModelConfig:
+
         # gguf file needs a specific model loader and doesn't use hf_repo
         if check_gguf_file(self.model):
             self.quantization = self.load_format = "gguf"
@@ -904,6 +910,9 @@ class EngineArgs:
             override_generation_config=self.override_generation_config,
             enable_sleep_mode=self.enable_sleep_mode,
             model_impl=self.model_impl,
+            profile_prefill=self.profile_prefill,
+            profile_decode=self.profile_decode,
+            profile_full=self.profile_full
         )
 
     def create_load_config(self) -> LoadConfig:
@@ -1078,7 +1087,7 @@ class EngineArgs:
             cuda_graph_sizes=self.cuda_graph_sizes,
             num_lookahead_slots=num_lookahead_slots,
             delay_factor=self.scheduler_delay_factor,
-            enable_chunked_prefill=self.enable_chunked_prefill,
+            enable_chunked_prefill=False, #self.enable_chunked_prefill,
             disable_chunked_mm_input=self.disable_chunked_mm_input,
             is_multimodal_model=model_config.is_multimodal_model,
             preemption_mode=self.preemption_mode,

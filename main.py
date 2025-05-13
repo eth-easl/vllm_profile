@@ -23,16 +23,32 @@ model_names = {
 def check_args(args):
     if args.profile:
         assert args.profile in ["full", "prefill", "decode"], "Profile option can be of [full, prefill, decode]"
-        if args.profile == "prefill":
-            assert args.num_tokens==1, "For prefill-only profiling, give num_tokens=1"
+        if args.v0 and args.profile == "prefill":
+            assert args.num_tokens==1, "For prefill-only profiling with v0, give num_tokens=1"
 
 
 def run_inference(args):
-    sampling_params = SamplingParams(max_tokens=args.num_tokens, min_tokens=args.num_tokens, seed=42)
+    sampling_params = SamplingParams(
+        max_tokens=args.num_tokens,
+        min_tokens=args.num_tokens,
+        seed=42,
+        #max_num_batched_tokens=args.batch_size*(args.prompt_size + args.num_tokens),
+    )
 
     assert args.model in model_names, f"Unknown model {args.model}"
-    llm = LLM(model=model_names[args.model])
+    llm = LLM(
+        model=model_names[args.model],
+        max_num_seqs=args.batch_size,
+        max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
+        enable_chunked_prefill=False,
+        gpu_memory_utilization=0.98,
+        profile_prefill=(args.profile=="prefill"),
+        profile_decode=(args.profile=="decode"),
+        profile_full=(args.profile=="full"),
+    )
     print("Model initialization completed")
+
+    #print(f"Batch tokens is {llm.llm_engine.scheduler_config.max_num_batched_tokens}")
 
     dummy_prompt_token_ids = np.random.randint(10000,
                                                size=(args.batch_size,
@@ -44,25 +60,24 @@ def run_inference(args):
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
 
-    profile_external_loop = (args.profile in ["full", "prefill"])
-    profile_token = (args.profile == "decode")
+    profile_external_loop = args.v0 and (args.profile in ["full", "prefill"])
+    profile_token = args.v0 and (args.profile == "decode")
 
     # Warm-up run
-    llm.generate(dummy_prompts, sampling_params=sampling_params)
+    #llm.generate(dummy_prompts, sampling_params=sampling_params)
     torch.cuda.synchronize()
 
     if profile_external_loop:
-        torch.cuda.cudart().cudaProfilerStart()
-    for _ in range(1):
-        # TODO: check request
-        start.record()
-        output = llm.generate(dummy_prompts, sampling_params=sampling_params)
-        end.record()
-        torch.cuda.synchronize()
-        print(f"Batch took {start.elapsed_time(end)} ms")
-    #print([x.outputs for x in output])
+         torch.cuda.cudart().cudaProfilerStart()
+    # TODO: check request
+    start.record()
+    output = llm.generate(dummy_prompts, sampling_params=sampling_params)
+    end.record()
+    torch.cuda.synchronize()
+    print(f"Batch took {start.elapsed_time(end)} ms")
+
     if profile_external_loop:
-        torch.cuda.cudart().cudaProfilerStop()
+         torch.cuda.cudart().cudaProfilerStop()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -72,6 +87,8 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size used for serving")
 
     parser.add_argument("--profile", default=None, type=str, help="What to profile (can choose between full, prefill, decode)")
+    parser.add_argument('--v0', default=False,
+                        action='store_true', help="True if running in a machine where v0 engine is used") # TODO: discover automatically
 
     args = parser.parse_args()
 

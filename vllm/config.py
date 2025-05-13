@@ -397,6 +397,13 @@ class ModelConfig:
     available.\n
     - "vllm" will use the vLLM model implementation.\n
     - "transformers" will use the Transformers model implementation."""
+    profile_prefill: bool = False
+    """ Used for prefill-only profiling """
+    profile_decode: bool = False
+    """ Used for decode-only profiling """
+    profile_full: bool = False
+    """ Used for full profiling (prefill + decode) """
+
 
     def compute_hash(self) -> str:
         """
@@ -2274,7 +2281,7 @@ class SpeculativeConfig:
     `TypicalAcceptanceSampler`."""
 
     speculative_token_tree: Optional[str] = None
-    """Specifies the tree structure for speculative token generation. 
+    """Specifies the tree structure for speculative token generation.
     """
     # required configuration params passed from engine
     target_model_config: ModelConfig = field(default=None,

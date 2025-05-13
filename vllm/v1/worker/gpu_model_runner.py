@@ -78,6 +78,11 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.speculative_config = vllm_config.speculative_config
         self.prompt_adapter_config = vllm_config.prompt_adapter_config
         self.observability_config = vllm_config.observability_config
+        self.times_called = 0
+
+        self.profile_prefill = self.vllm_config.model_config.profile_prefill
+        self.profile_decode = self.vllm_config.model_config.profile_decode
+        self.profile_full = self.vllm_config.model_config.profile_full
 
         from vllm.model_executor.models.utils import set_cpu_offload_max_bytes
         set_cpu_offload_max_bytes(
@@ -1041,6 +1046,18 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         intermediate_tensors: Optional[IntermediateTensors] = None,
     ) -> Union[ModelRunnerOutput, IntermediateTensors]:
         # Update KVConnector with the KVConnector metadata forward().
+
+        print(f"================= Inside execute_model, times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}")
+
+        if (self.profile_prefill or self.profile_full) and (self.times_called == 0):
+            print(f"================= Start profiling")
+            torch.cuda.cudart().cudaProfilerStart()
+        elif self.profile_decode and (self.times_called == 1):
+            print(f"================= Start profiling")
+            torch.cuda.cudart().cudaProfilerStart()
+
+        self.times_called += 1
+
         if has_kv_transfer_group():
             get_kv_transfer_group().bind_connector_metadata(
                 scheduler_output.kv_connector_metadata)
@@ -1048,12 +1065,16 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self._update_states(scheduler_output)
         if not scheduler_output.total_num_scheduled_tokens:
             # Return empty ModelRunnerOutput if there's no work to do.
+            if (self.profile_decode or self.profile_full):
+                # end of benchmark
+                torch.cuda.cudart().cudaProfilerStop()
             return EMPTY_MODEL_RUNNER_OUTPUT
 
         # Prepare the decoder inputs.
         attn_metadata, logits_indices, spec_decode_metadata = (
             self._prepare_inputs(scheduler_output))
         num_scheduled_tokens = scheduler_output.total_num_scheduled_tokens
+
         if (self.use_cuda_graph
                 and num_scheduled_tokens <= self.cudagraph_batch_sizes[-1]):
             # Use piecewise CUDA graphs.
@@ -1308,6 +1329,10 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         # Clear KVConnector state after all KVs are generated.
         if has_kv_transfer_group():
             get_kv_transfer_group().clear_connector_metadata()
+
+        if self.profile_prefill and (self.times_called == 1):
+            print(f"================= Stop profiling")
+            torch.cuda.cudart().cudaProfilerStop()
 
         return ModelRunnerOutput(
             req_ids=self.input_batch.req_ids,
