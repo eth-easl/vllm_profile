@@ -51,6 +51,8 @@ from vllm.v1.worker.lora_model_runner_mixin import LoRAModelRunnerMixin
 from .utils import (gather_mm_placeholders, sanity_check_mm_encoder_outputs,
                     scatter_mm_placeholders)
 
+import os
+
 if TYPE_CHECKING:
     import xgrammar as xgr
 
@@ -1047,7 +1049,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
     ) -> Union[ModelRunnerOutput, IntermediateTensors]:
         # Update KVConnector with the KVConnector metadata forward().
 
-        print(f"================= Inside execute_model, times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}")
+        print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}")
 
         if (self.profile_prefill or self.profile_full) and (self.times_called == 0):
             print(f"================= Start profiling")
@@ -1067,6 +1069,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             # Return empty ModelRunnerOutput if there's no work to do.
             if (self.profile_decode or self.profile_full):
                 # end of benchmark
+                print(f"============ END OF BENCHMARK")
                 torch.cuda.cudart().cudaProfilerStop()
             return EMPTY_MODEL_RUNNER_OUTPUT
 

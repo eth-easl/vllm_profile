@@ -68,7 +68,7 @@ def run_inference(args):
     torch.cuda.synchronize()
 
     if profile_external_loop:
-         torch.cuda.cudart().cudaProfilerStart()
+        torch.cuda.cudart().cudaProfilerStart()
     # TODO: check request
     start.record()
     output = llm.generate(dummy_prompts, sampling_params=sampling_params)
@@ -77,7 +77,7 @@ def run_inference(args):
     print(f"Batch took {start.elapsed_time(end)} ms")
 
     if profile_external_loop:
-         torch.cuda.cudart().cudaProfilerStop()
+        torch.cuda.cudart().cudaProfilerStop()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
