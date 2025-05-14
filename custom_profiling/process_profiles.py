@@ -24,16 +24,16 @@ def process_ncu(args):
 
     labels = [
         'Kernel_Name',
-        'Duration (us)',
-        'Grid size',
-        'Block size',
-        'Max Blocks per SM',
-        'SMs neded',
-        'L2 hit rate (%)',
-        'L1 hit rate (%)',
+        'Duration(us)',
+        'Grid_size',
+        'Block_size',
+        'Max_Blocks_per_SM',
+        'SMs_needed',
+        'L2_hit_rate',
+        'L1_hit_rate',
         'IPC',
-        'SM throughput (%)',
-        'GPU DRAM throughput (%)'
+        'SM_throughput',
+        'GPU_DRAM_throughput'
     ]
 
     for col_name in df.columns:
@@ -43,6 +43,8 @@ def process_ncu(args):
 
     for index, row in df.iterrows():
         kernel = row['Function Name']
+
+        print(kernel, row['launch__grid_size'], row['launch__block_size'])
 
         grid_size = int(row['launch__grid_size'].replace("'", ""))
         block_size = int(row['launch__block_size'].replace("'", ""))
