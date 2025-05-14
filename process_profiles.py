@@ -10,6 +10,8 @@ def process_ncu(args):
         ## mem,
         'l1tex__t_sector_hit_rate.pct [%]',
         'sm__inst_issued.avg.per_cycle_active [inst/cycle]',
+        'sm__throughput.avg.pct_of_peak_sustained_elapsed [%]',
+        'gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed [%]'
         ## pipeline
     ]
 
@@ -20,7 +22,19 @@ def process_ncu(args):
         'launch__occupancy_limit_warps [block]'
     ]
 
-    labels = ['Kernel_Name', 'Duration (us)', 'Grid size', 'Block size', 'Max Blocks per SM',  'SMs neded', 'L2 hit rate (%)', 'L1 hit rate (%)', 'IPC']
+    labels = [
+        'Kernel_Name',
+        'Duration (us)',
+        'Grid size',
+        'Block size',
+        'Max Blocks per SM',
+        'SMs neded',
+        'L2 hit rate (%)',
+        'L1 hit rate (%)',
+        'IPC',
+        'SM throughput (%)',
+        'GPU DRAM throughput (%)'
+    ]
 
     for col_name in df.columns:
         if 'gpu__time_duration.avg [us]' in col_name:

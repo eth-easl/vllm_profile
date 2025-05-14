@@ -293,6 +293,10 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                                         pin_memory=self.pin_memory)
         self.seq_lens_np = self.seq_lens_cpu.numpy()
 
+        self.start_event = torch.cuda.Event(enable_timing=True)
+        self.end_event = torch.cuda.Event(enable_timing=True)
+
+
     def _update_states(self, scheduler_output: "SchedulerOutput") -> None:
         """Update the cached states and the persistent batch with the scheduler
         output.
@@ -1051,14 +1055,14 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}")
 
+        self.start_event.record()
+
         if (self.profile_prefill or self.profile_full) and (self.times_called == 0):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
         elif self.profile_decode and (self.times_called == 1):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
-
-        self.times_called += 1
 
         if has_kv_transfer_group():
             get_kv_transfer_group().bind_connector_metadata(
@@ -1069,7 +1073,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             # Return empty ModelRunnerOutput if there's no work to do.
             if (self.profile_decode or self.profile_full):
                 # end of benchmark
-                print(f"============ END OF BENCHMARK")
+                #print(f"============ END OF BENCHMARK")
                 torch.cuda.cudart().cudaProfilerStop()
             return EMPTY_MODEL_RUNNER_OUTPUT
 
@@ -1333,9 +1337,15 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         if has_kv_transfer_group():
             get_kv_transfer_group().clear_connector_metadata()
 
-        if self.profile_prefill and (self.times_called == 1):
+        if self.profile_prefill and (self.times_called == 0):
             print(f"================= Stop profiling")
             torch.cuda.cudart().cudaProfilerStop()
+
+        self.end_event.record()
+        torch.cuda.synchronize()
+        print(f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
+
+        self.times_called += 1
 
         return ModelRunnerOutput(
             req_ids=self.input_batch.req_ids,

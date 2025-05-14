@@ -42,39 +42,36 @@ def run_inference(args):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         enable_chunked_prefill=False,
         gpu_memory_utilization=0.98,
-        profile_prefill=(args.profile=="prefill"),
-        profile_decode=(args.profile=="decode"),
-        profile_full=(args.profile=="full"),
+        profile_prefill=(args.profile=="prefill") and (not args.v0),
+        profile_decode=(args.profile=="decode") and (not args.v0),
+        profile_full=(args.profile=="full") and (not args.v0),
     )
     print("Model initialization completed")
-
-    #print(f"Batch tokens is {llm.llm_engine.scheduler_config.max_num_batched_tokens}")
-
-    dummy_prompt_token_ids = np.random.randint(10000,
-                                               size=(args.batch_size,
-                                                     args.prompt_size))
-    dummy_prompts: list[PromptType] = [{
-        "prompt_token_ids": batch
-    } for batch in dummy_prompt_token_ids.tolist()]
 
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
 
     profile_external_loop = args.v0 and (args.profile in ["full", "prefill"])
-    profile_token = args.v0 and (args.profile == "decode")
+    print(f"profile_external_loop is {profile_external_loop}")
 
-    # Warm-up run
-    #llm.generate(dummy_prompts, sampling_params=sampling_params)
     torch.cuda.synchronize()
 
     if profile_external_loop:
         torch.cuda.cudart().cudaProfilerStart()
-    # TODO: check request
-    start.record()
-    output = llm.generate(dummy_prompts, sampling_params=sampling_params)
-    end.record()
-    torch.cuda.synchronize()
-    print(f"Batch took {start.elapsed_time(end)} ms")
+
+    for i in range(1):
+        # generate new inputs every time to avoid prompt caching
+        dummy_prompt_token_ids = np.random.randint(10000,
+                                               size=(args.batch_size,
+                                                     args.prompt_size))
+        dummy_prompts: list[PromptType] = [{
+            "prompt_token_ids": batch
+        } for batch in dummy_prompt_token_ids.tolist()]
+        start.record()
+        output = llm.generate(dummy_prompts, sampling_params=sampling_params, use_tqdm=False)
+        end.record()
+        torch.cuda.synchronize()
+        print(f"================ Batch {i} took {start.elapsed_time(end)} ms")
 
     if profile_external_loop:
         torch.cuda.cudart().cudaProfilerStop()
