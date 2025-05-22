@@ -23,7 +23,7 @@ from vllm.config import (BlockSize, CacheConfig, CacheDType, CompilationConfig,
                          GuidedDecodingBackendV1, HfOverrides, KVEventsConfig,
                          KVTransferConfig, LoadConfig, LoadFormat, LoRAConfig,
                          ModelConfig, ModelDType, ModelImpl, MultiModalConfig,
-                         ObservabilityConfig, ParallelConfig, PoolerConfig,
+                         ObservabilityConfig, ParallelConfig, PoolerConfig, InterferenceConfig,
                          PrefixCachingHashAlgo, PromptAdapterConfig,
                          SchedulerConfig, SchedulerPolicy, SpeculativeConfig,
                          TaskOption, TokenizerMode, TokenizerPoolConfig,
@@ -37,6 +37,9 @@ from vllm.test_utils import MODEL_WEIGHTS_S3_BUCKET, MODELS_ON_S3
 from vllm.transformers_utils.utils import check_gguf_file
 from vllm.usage.usage_lib import UsageContext
 from vllm.utils import FlexibleArgumentParser, GiB_bytes, is_in_ray_actor
+
+from vllm.interference.inter_funcs import kernel_name_dict
+
 
 # yapf: enable
 
@@ -393,6 +396,10 @@ class EngineArgs:
     profile_decode: bool = False
     profile_full: bool = False
 
+    inter_prefill: bool = InterferenceConfig.inter_prefill
+    inter_decode: bool = InterferenceConfig.inter_decode
+    interference_config_json: str = None
+
     def __post_init__(self):
         # support `EngineArgs(compilation_config={...})`
         # without having to manually construct a
@@ -591,6 +598,15 @@ class EngineArgs:
                                     **parallel_kwargs["worker_cls"])
         parallel_group.add_argument("--worker-extension-cls",
                                     **parallel_kwargs["worker_extension_cls"])
+
+        # Interference arguments
+        intrer_kwargs = get_kwargs(InterferenceConfig)
+        inter_group = parser.add_argument_group(
+            title="InterferenceConfig",
+        )
+        inter_group.add_argument("--interference-config-json", **inter_kwargs["interference_config_json"])
+        inter_group.add_argument("--inter-prefill", **inter_kwargs["inter_prefill"])
+        inter_group.add_argument("--inter-decode", **inter_kwargs["inter_decode"])
 
         # KV cache arguments
         cache_kwargs = get_kwargs(CacheConfig)
@@ -1140,6 +1156,20 @@ class EngineArgs:
             collect_detailed_traces=self.collect_detailed_traces,
         )
 
+        print(f"************************************************** interference_config_json is {self.interference_config_json}")
+        if self.interference_config_json:
+            with open(self.interference_config_json, 'r') as f:
+                inter_config_dict = json.load(f)
+            inter_config = InterferenceConfig(
+                interference_class=kernel_name_dict[inter_config_dict["kernel_name"]], # func
+                init_args=inter_config_dict["init_args"],
+                run_args=inter_config_dict["run_args"],
+                inter_prefill=self.inter_prefill,
+                inter_decode=self.inter_decode
+            )
+        else:
+           inter_config = None
+
         config = VllmConfig(
             model_config=model_config,
             cache_config=cache_config,
@@ -1156,6 +1186,7 @@ class EngineArgs:
             kv_transfer_config=self.kv_transfer_config,
             kv_events_config=self.kv_events_config,
             additional_config=self.additional_config,
+            inter_config=inter_config
         )
 
         return config
