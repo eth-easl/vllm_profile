@@ -51,7 +51,6 @@ def run_inference(args):
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
         interference_config_json=args.interference_config_json,
-        # interference_shared_lib=args.interference_shared_lib,
         inter_prefill=args.inter_prefill,
         inter_decode=args.inter_decode,
     )
