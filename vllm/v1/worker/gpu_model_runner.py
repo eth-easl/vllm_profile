@@ -111,8 +111,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             self.run_args = self.inter_config.run_args
             init_args = self.inter_config.init_args
             init_args.update({"device": self.device})
-            self.inter_stream = torch.cuda.Stream(self.device)
-            self.run_args.update({"stream": self.inter_stream})
+            # self.inter_stream = torch.cuda.Stream(self.device)
+            # self.run_args.update({"stream": self.inter_stream})
             self.inter_class = self.inter_config.interference_class(**init_args)
 
         # NOTE(woosuk): sliding_window is None for models with interleaved
@@ -1168,6 +1168,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 ((self.times_called > 0) and self.inter_config.inter_decode)
             ):
                 self.inter_class.run(**(self.run_args))
+
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.

@@ -51,8 +51,9 @@ def run_inference(args):
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
         interference_config_json=args.interference_config_json,
+        # interference_shared_lib=args.interference_shared_lib,
         inter_prefill=args.inter_prefill,
-        inter_decode=args.inter_decode
+        inter_decode=args.inter_decode,
     )
     print("Model initialization completed")
 
@@ -97,10 +98,9 @@ if __name__ == "__main__":
                         action='store_true', help="True if running in a machine where v0 engine is used") # TODO: discover automatically
 
     # interference
-    parser.add_argument("--inter-prefill", default=False, action='store_true', help="Launch interference kernel during prefill")
-    parser.add_argument("--inter-decode", default=False, action='store_true', help="Launch interference kernel during decode")
-    parser.add_argument("--interference-config-json", default=None, type=str, help="Interference Config file")
-
+    parser.add_argument("--inter_prefill", default=False, action='store_true', help="Launch interference kernel during prefill")
+    parser.add_argument("--inter_decode", default=False, action='store_true', help="Launch interference kernel during decode")
+    parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
     args = parser.parse_args()
 

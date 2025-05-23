@@ -600,7 +600,7 @@ class EngineArgs:
                                     **parallel_kwargs["worker_extension_cls"])
 
         # Interference arguments
-        intrer_kwargs = get_kwargs(InterferenceConfig)
+        inter_kwargs = get_kwargs(InterferenceConfig)
         inter_group = parser.add_argument_group(
             title="InterferenceConfig",
         )
