@@ -1,0 +1,8 @@
+{
+    "kernel_name": "GEMM",
+    "init_args": {
+        "dim1": [1024,1024],
+        "dim2": [1024,1024]
+    },
+    "run_args": {}
+}

@@ -69,6 +69,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self,
         vllm_config: VllmConfig,
         device: torch.device,
+
     ):
         self.vllm_config = vllm_config
         self.model_config = vllm_config.model_config
@@ -86,6 +87,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.profile_decode = self.vllm_config.model_config.profile_decode
         self.profile_full = self.vllm_config.model_config.profile_full
 
+
         from vllm.model_executor.models.utils import set_cpu_offload_max_bytes
         set_cpu_offload_max_bytes(
             int(self.cache_config.cpu_offload_gb * 1024**3))
@@ -102,6 +104,16 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         else:
             self.kv_cache_dtype = STR_DTYPE_TO_TORCH_DTYPE[
                 cache_config.cache_dtype]
+
+        # Interference stream
+        self.inter_config = self.vllm_config.inter_config
+        if self.inter_config:
+            self.run_args = self.inter_config.run_args
+            init_args = self.inter_config.init_args
+            init_args.update({"device": self.device})
+            self.inter_stream = torch.cuda.Stream(self.device)
+            self.run_args.update({"stream": self.inter_stream})
+            self.inter_class = self.inter_config.interference_class(**init_args)
 
         # NOTE(woosuk): sliding_window is None for models with interleaved
         # attention. Use interleaved_sliding_window instead.
@@ -1147,6 +1159,15 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 k: v[:num_input_tokens]
                 for k, v in self.intermediate_tensors.items()
             })
+
+        # run interference kernel
+        if self.inter_config:
+            if (
+                ((self.times_called == 0) and self.inter_config.inter_prefill)
+                or
+                ((self.times_called > 0) and self.inter_config.inter_decode)
+            ):
+                self.inter_class.run(**(self.run_args))
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.

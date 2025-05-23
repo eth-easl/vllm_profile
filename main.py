@@ -50,6 +50,9 @@ def run_inference(args):
         profile_prefill=(args.profile=="prefill") and (not args.v0),
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
+        interference_config_json=args.interference_config_json,
+        inter_prefill=args.inter_prefill,
+        inter_decode=args.inter_decode
     )
     print("Model initialization completed")
 
@@ -88,9 +91,16 @@ if __name__ == "__main__":
     parser.add_argument("--prompt_size", type=int, default=1000, help="Number of tokens in the prompt")
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size used for serving")
 
+    # profiling
     parser.add_argument("--profile", default=None, type=str, help="What to profile (can choose between full, prefill, decode)")
     parser.add_argument('--v0', default=False,
                         action='store_true', help="True if running in a machine where v0 engine is used") # TODO: discover automatically
+
+    # interference
+    parser.add_argument("--inter-prefill", default=False, action='store_true', help="Launch interference kernel during prefill")
+    parser.add_argument("--inter-decode", default=False, action='store_true', help="Launch interference kernel during decode")
+    parser.add_argument("--interference-config-json", default=None, type=str, help="Interference Config file")
+
 
     args = parser.parse_args()
 

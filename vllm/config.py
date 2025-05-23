@@ -3886,6 +3886,34 @@ class CompilationConfig(BaseModel):
                 "vllm.unified_attention_with_output",
             ]
 
+@config
+@dataclass
+class InterferenceConfig:
+    """
+    Class to pass info about interference
+    """
+    interference_class: Any = None
+    """
+    Which interference kernel to use
+    """
+    init_args: dict = None
+    """
+    Init args
+    """
+    run_args: dict = None
+    """
+    Run args
+    """
+    inter_prefill: bool = False
+    """
+    Interference during prefill
+    """
+    inter_decode: bool = False
+    """
+    Interference during decode
+    """
+
+
 
 @dataclass
 class VllmConfig:
@@ -3914,6 +3942,7 @@ class VllmConfig:
     kv_transfer_config: KVTransferConfig = field(default=None,
                                                  init=True)  # type: ignore
     kv_events_config: Optional[KVEventsConfig] = None
+    inter_config: Optional[InterferenceConfig] = None
     # some opaque config, only used to provide additional information
     # for the hash computation, mainly used for testing, debugging or out of
     # tree config registration.
