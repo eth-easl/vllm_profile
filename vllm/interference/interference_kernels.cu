@@ -33,26 +33,82 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
     c[threadIdx.x] = op3 + op4 + op5 + op6;
 }
 
-extern "C" {
+
+__global__ void copy_kernel(float *in, float *out, long long num_floats, long long num_itr)
+{
+    // copies in to out, using memory coalescing
+    size_t start = threadIdx.x + blockDim.x * blockIdx.x;
+    size_t step = gridDim.x * blockDim.x;
+    for (size_t j = 0; j < num_itr; j++)
+    {
+        for (size_t i = start; i < num_floats; i += step)
+        {
+            out[i] = in[i];
+        }
+    }
+}
+
+
+extern "C"
+{
     struct ComputeKernelData{
         float *d_a;
         float *d_b;
         float *d_c;
-        float *c;
         cudaStream_t stream;
     };
+}
+
+
+extern "C" {
+    struct CopyKernelData{
+        float *d_in;
+        float *d_out;
+        cudaStream_t stream;
+    };
+}
+
+
+extern "C" CopyKernelData* init_copy_memory(int num_elems)
+{
+    cudaStream_t stream;
+    float *in, *d_in, *d_out;
+
+    size_t size_bytes = num_elems * sizeof(float);
+
+    in = (float *)malloc(size_bytes);
+
+    for (int i = 0; i < num_elems; i++)
+    {
+        in[i] = 0.0f;
+    }
+
+    CUDACHECK(cudaMalloc(&d_in, size_bytes));
+    CUDACHECK(cudaMalloc(&d_out, size_bytes));
+
+    CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
+
+    CUDACHECK(cudaMemcpyAsync(d_in, in, size_bytes, cudaMemcpyHostToDevice, stream));
+
+    free(in);
+
+    CopyKernelData* cpd = (CopyKernelData*)malloc(sizeof(CopyKernelData));
+    cpd->d_in = d_in;
+    cpd->d_out = d_out;
+    cpd->stream = stream;
+
+    return cpd;
 }
 
 extern "C" ComputeKernelData* init_compute_memory(int num_elems)
 {
     cudaStream_t stream;
-    float *a, *b, *c, *d_a, *d_b, *d_c;
+    float *a, *b, *d_a, *d_b, *d_c;
     
     size_t size_bytes = num_elems * sizeof(float);
     
     a = (float *)malloc(size_bytes);
     b = (float *)malloc(size_bytes);
-    c = (float *)malloc(size_bytes);
     
     for (int i = 0; i < num_elems; i++)
     {
@@ -72,31 +128,42 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     free(a);
     free(b);
 
-    ComputeKernelData* ip = (ComputeKernelData *)malloc(sizeof(ComputeKernelData));
-    ip->d_a = d_a;
-    ip->d_b = d_b;
-    ip->d_c = d_c;
-    ip->c = c;
-    ip->stream = stream;
+    ComputeKernelData* ckd = (ComputeKernelData *)malloc(sizeof(ComputeKernelData));
+    ckd->d_a = d_a;
+    ckd->d_b = d_b;
+    ckd->d_c = d_c;
+    ckd->stream = stream;
 
-    return ip;
+    return ckd;
 }
 
-extern "C" void run_compute_kernel(ComputeKernelData* kd, int num_tb, int num_threads_per_tb, long long num_itrs)
+extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_itrs)
 {
-    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, kd->stream>>>(kd->d_a, kd->d_b, kd->d_c, num_itrs);
+    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
 }
 
-extern "C" void free_compute_memory(ComputeKernelData* kd)
+extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
 {
-    printf("****** Cleaning up data ****** \n");
-    if (kd) {
-        cudaFree(kd->d_a);
-        cudaFree(kd->d_b);
-        cudaFree(kd->d_c);
-        cudaStreamDestroy(kd->stream);
-        free(kd->c);
-        free(kd);
+    copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+}
+
+extern "C" void free_compute_memory(ComputeKernelData* ckd)
+{
+    if (ckd) {
+        cudaFree(ckd->d_a);
+        cudaFree(ckd->d_b);
+        cudaFree(ckd->d_c);
+        cudaStreamDestroy(ckd->stream);
+        free(ckd);
     }
-    printf("****** Data cleaned up ****** \n");
+}
+
+extern "C" void free_copy_memory(CopyKernelData* ckd)
+{
+    if (ckd) {
+        cudaFree(ckd->d_in);
+        cudaFree(ckd->d_out);
+        cudaStreamDestroy(ckd->stream);
+        free(ckd);
+    }
 }
