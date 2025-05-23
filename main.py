@@ -1,9 +1,13 @@
+from dotenv import load_dotenv
+
+# load HF_TOKEN from .env file
+load_dotenv()
+
 import argparse
 import torch
 import time
 import numpy as np
 
-from dotenv import load_dotenv
 
 from vllm import LLM
 from vllm.sampling_params import SamplingParams
@@ -40,6 +44,7 @@ def run_inference(args):
         model=model_names[args.model],
         max_num_seqs=args.batch_size,
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
+        max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
         gpu_memory_utilization=0.98,
         profile_prefill=(args.profile=="prefill") and (not args.v0),
@@ -88,9 +93,6 @@ if __name__ == "__main__":
                         action='store_true', help="True if running in a machine where v0 engine is used") # TODO: discover automatically
 
     args = parser.parse_args()
-
-    # load HF_TOKEN from .env file
-    load_dotenv()
 
     check_args(args)
     run_inference(args)
