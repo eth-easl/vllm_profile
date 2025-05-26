@@ -395,6 +395,7 @@ class EngineArgs:
     profile_prefill: bool = False
     profile_decode: bool = False
     profile_full: bool = False
+    profile_step_start: int = 0
 
     inter_prefill: bool = InterferenceConfig.inter_prefill
     inter_decode: bool = InterferenceConfig.inter_decode
@@ -928,7 +929,8 @@ class EngineArgs:
             model_impl=self.model_impl,
             profile_prefill=self.profile_prefill,
             profile_decode=self.profile_decode,
-            profile_full=self.profile_full
+            profile_full=self.profile_full,
+            profile_step_start=self.profile_step_start
         )
 
     def create_load_config(self) -> LoadConfig:

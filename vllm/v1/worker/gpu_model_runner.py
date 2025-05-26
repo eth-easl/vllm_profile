@@ -86,6 +86,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.profile_prefill = self.vllm_config.model_config.profile_prefill
         self.profile_decode = self.vllm_config.model_config.profile_decode
         self.profile_full = self.vllm_config.model_config.profile_full
+        self.profile_step_start = self.vllm_config.model_config.profile_step_start
 
 
         from vllm.model_executor.models.utils import set_cpu_offload_max_bytes
@@ -1065,14 +1066,14 @@ class GPUModelRunner(LoRAModelRunnerMixin):
     ) -> Union[ModelRunnerOutput, IntermediateTensors]:
         # Update KVConnector with the KVConnector metadata forward().
 
-        print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}")
+        print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
 
         self.start_event.record()
 
-        if (self.profile_prefill or self.profile_full) and (self.times_called == 0):
+        if (self.profile_prefill or self.profile_full) and (self.times_called == self.profile_step_start):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
-        elif self.profile_decode and (self.times_called == 1):
+        elif self.profile_decode and (self.times_called == (self.profile_step_start + 1)):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
 
@@ -1087,6 +1088,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 # end of benchmark
                 #print(f"============ END OF BENCHMARK")
                 torch.cuda.cudart().cudaProfilerStop()
+            self.times_called += 1
             return EMPTY_MODEL_RUNNER_OUTPUT
 
         # Prepare the decoder inputs.
@@ -1359,7 +1361,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         if has_kv_transfer_group():
             get_kv_transfer_group().clear_connector_metadata()
 
-        if self.profile_prefill and (self.times_called == 0):
+        if self.profile_prefill and (self.times_called == self.profile_step_start):
             print(f"================= Stop profiling")
             torch.cuda.cudart().cudaProfilerStop()
 
