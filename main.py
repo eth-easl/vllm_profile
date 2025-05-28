@@ -50,6 +50,7 @@ def run_inference(args):
         profile_prefill=(args.profile=="prefill") and (not args.v0),
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
+        profile_step_start=args.num_warmup*(args.num_tokens+1),
         interference_config_json=args.interference_config_json,
         inter_prefill=args.inter_prefill,
         inter_decode=args.inter_decode,
@@ -67,7 +68,7 @@ def run_inference(args):
     if profile_external_loop:
         torch.cuda.cudart().cudaProfilerStart()
 
-    for i in range(1):
+    for i in range(args.num_warmup+1):
         # generate new inputs every time to avoid prompt caching
         dummy_prompt_token_ids = np.random.randint(10000,
                                                size=(args.batch_size,
@@ -86,10 +87,11 @@ def run_inference(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=str, default="opt-1.3b", help="model to run")
-    parser.add_argument("--num_tokens", type=int, default=2, help="Number of tokens to generate")
+    parser.add_argument("--model", type=str, default="llama", help="model to run")
+    parser.add_argument("--num_tokens", type=int, default=5, help="Number of tokens to generate")
     parser.add_argument("--prompt_size", type=int, default=1000, help="Number of tokens in the prompt")
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size used for serving")
+    parser.add_argument("--num_warmup", type=int, default=2, help="Number of warmup steps")
 
     # profiling
     parser.add_argument("--profile", default=None, type=str, help="What to profile (can choose between full, prefill, decode)")

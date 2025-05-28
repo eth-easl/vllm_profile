@@ -403,6 +403,8 @@ class ModelConfig:
     """ Used for decode-only profiling """
     profile_full: bool = False
     """ Used for full profiling (prefill + decode) """
+    profile_step_start: int = 0
+    """ Step to start profiling from. If no warmup, set to 0. If you want to profile after warmup, set to warmup*num_tokens """
 
 
     def compute_hash(self) -> str:
