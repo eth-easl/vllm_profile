@@ -31,11 +31,11 @@ def process_ncu(df):
         "Block_size",
         "Max_Blocks_per_SM",
         "SMs_needed",
-        "L2_hit_rate",
-        "L1_hit_rate",
+        "L2_hit_rate (%)",
+        "L1_hit_rate (%)",
         "IPC",
-        "SM_throughput",
-        "GPU_DRAM_throughput",
+        "SM_throughput (%)",
+        "GPU_DRAM_throughput (%)",
     ]
 
     for col_name in df.columns:
@@ -83,13 +83,22 @@ def read_nsys(df):
         if ("CUDA memset" not in row["Name"]) and (
             "CUDA memcpy" not in row["Name"]
         ):
+            start_ms = row["Start (ns)"] / 1e6 # convert into ms
+            duration_ms = row["Duration (ns)"] / 1e6 # convert into ms
             kernels.append(
-                [row["Name"], row["Start (ns)"], row["Duration (ns)"]]
+                [row["Name"], start_ms, duration_ms]
             )
     return kernels
 
 
 def plot_metric(ax1, trace, metric):
+    metric_limits = {
+        "L2_hit_rate (%)": 105,
+        "L1_hit_rate (%)": 105,
+        "IPC": 4.1,
+        "SM_throughput (%)": 105,
+        "GPU_DRAM_throughput (%)": 105,
+    }
     new_times = []
     new_values = []
     for point in trace:
@@ -102,7 +111,11 @@ def plot_metric(ax1, trace, metric):
     print(new_times, new_values)
 
     ax1.step(new_times, new_values)
-    ax1.set_ylabel(f"{metric}", fontsize=16)
+    ax1.set_ylabel(f"{metric}")
+
+    y_lim = metric_limits.get(metric, None)
+    if y_lim is not None:
+        ax1.set_ylim(0, y_lim)
 
 
 def get_trace_df(nsys_data, ncu_data, metric):
@@ -117,6 +130,18 @@ def get_trace_df(nsys_data, ncu_data, metric):
 
     return trace
 
+def generate_plot_title(ncu_file_name: str) -> str:
+    # expects an ncu file input format as follows
+    # <model_name>_bs_<batch_size>_nt_<num_tokens>_ps_<prompt_size>_<gpu>_ncu.csv
+    config = ncu_file_name.split("_")
+    model = config[0]
+    batch_size = int(config[config.index("bs") + 1])
+    num_tokens = int(config[config.index("nt") + 1])
+    prompt_size = int(config[config.index("ps") + 1])
+    gpu = config[-2]
+
+    title = f"{model} (single layer) on {gpu} generating {num_tokens} tokens\nBatch Size: {batch_size}, Prompt Size: {prompt_size}"
+    return title
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -129,9 +154,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # read in ncu and nsys files
+    ncu_file_name = None
     ncu_df, nsys_df = None, None
     for f in os.listdir(args.input_folder):
         if f.endswith("_ncu.csv"):
+            ncu_file_name = f
             ncu_df = pd.read_csv(
                 os.path.join(args.input_folder, f), index_col=0
             )
@@ -149,18 +176,26 @@ if __name__ == "__main__":
     ]  # ignore kernel name + ncu duration
 
     metrics = [
-        "SMs_needed",
-        "L2_hit_rate",
-        # "L1_hit_rate",
+        "SM_throughput (%)",
+        "GPU_DRAM_throughput (%)",
         "IPC",
-        # "SM_throughput",
-        "GPU_DRAM_throughput",
+        "L2_hit_rate (%)",
+        # "L1_hit_rate (%)",
+        # "SMs_needed",
     ]
+    plt.rcParams.update({"font.size": 14})
     fig, axes = plt.subplots(len(metrics), 1, figsize=(10, 12))
 
     for idx, metric in enumerate(metrics):
         trace = get_trace_df(nsys_data, processed_ncu_df, metric)
         plot_metric(axes[idx], trace, metric)
 
+    # plot captions
+    title = generate_plot_title(ncu_file_name)
+    fig.suptitle(title)
+    plt.xlabel("Duration [ms]")
+
     plt.tight_layout()
-    plt.savefig(os.path.join(args.input_folder, "metrics.png"), dpi=1000)
+
+    plot_name = ncu_file_name.split("_ncu.csv")[0] + ".png"
+    plt.savefig(os.path.join(args.input_folder, plot_name), dpi=1000)
