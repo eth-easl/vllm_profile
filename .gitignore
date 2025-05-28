@@ -181,6 +181,7 @@ cython_debug/
 
 # Results
 *.csv
+*.png
 
 # Python pickle files
 *.pkl

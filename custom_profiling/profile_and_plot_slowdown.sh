@@ -2,9 +2,9 @@
 
 MODEL=qwen
 BATCH_SIZE=1
-NUM_TOKENS=5
+NUM_TOKENS=2
 PROMPT_SIZE=1000
-PROFILE_TYPE=full
+PROFILE_TYPE=decode
 INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/compute_config.json
 OUTPUT_DIR=output
 
@@ -30,6 +30,7 @@ nsys profile \
             --num_tokens $NUM_TOKENS \
             --batch_size $BATCH_SIZE
 
+# collect cuda trace in colocation
 nsys profile \
     -w true \
     --trace cuda \

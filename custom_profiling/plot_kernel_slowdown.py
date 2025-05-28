@@ -46,7 +46,7 @@ def plot_slowdown(iso_kernels: list, coloc_kernels: list, output_dir: str):
     abs_handles, abs_labels = abs_ax.get_legend_handles_labels()
 
     rel_ax = abs_ax.twiny()
-    rel_ax.plot(rel_slowdown, y_axis, label="Relative Slowdown", color="C3")
+    rel_ax.plot(rel_slowdown, y_axis, label="Relative Slowdown", color="C3", marker="o")
     rel_handles, rel_labels = rel_ax.get_legend_handles_labels()
 
     abs_ax.set_yticks(y_axis, kernel_names)
