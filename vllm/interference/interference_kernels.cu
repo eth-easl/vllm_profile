@@ -46,6 +46,10 @@ __global__ void copy_kernel(float *in, float *out, long long num_floats, long lo
             out[i] = in[i];
         }
     }
+    //  for (long long i = 0; i < num_itr; ++i)
+    // {
+    //     asm volatile("nanosleep.u32 1000;");
+    // }
 }
 
 
@@ -104,12 +108,12 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
 {
     cudaStream_t stream;
     float *a, *b, *d_a, *d_b, *d_c;
-    
+
     size_t size_bytes = num_elems * sizeof(float);
-    
+
     a = (float *)malloc(size_bytes);
     b = (float *)malloc(size_bytes);
-    
+
     for (int i = 0; i < num_elems; i++)
     {
         a[i] = 1.0f;
@@ -119,7 +123,7 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     CUDACHECK(cudaMalloc(&d_a, size_bytes));
     CUDACHECK(cudaMalloc(&d_b, size_bytes));
     CUDACHECK(cudaMalloc(&d_c, size_bytes));
-    
+
     CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
 
     CUDACHECK(cudaMemcpyAsync(d_a, a, size_bytes, cudaMemcpyHostToDevice, stream));
@@ -145,8 +149,12 @@ extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_t
 
 extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
 {
-    CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
+    printf("BEFORE RUNNING\n");
+
+    //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
     copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+    CUDACHECK(cudaDeviceSynchronize()); // seperate process
+    printf("AFTER RUNNING\n");
 }
 
 extern "C" void free_compute_memory(ComputeKernelData* ckd)

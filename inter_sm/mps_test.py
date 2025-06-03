@@ -49,7 +49,7 @@ def run_inference(args, barrier):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.95,
+        gpu_memory_utilization=0.8,
         profile_prefill=(args.profile=="prefill"),
         profile_decode=(args.profile=="decode"),
         profile_full=(args.profile=="full"),
@@ -129,6 +129,8 @@ if __name__ == "__main__":
 
     user_args = parser.parse_args()
     check_args(user_args)
+
+    mp.set_start_method('spawn')
 
     barrier = mp.Barrier(2)
 

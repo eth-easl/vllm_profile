@@ -9,7 +9,7 @@ OUTPUT_DIR=output
 MPS_PERC=50
 
 # output files
-NSYS_ISO_FILE="$OUTPUT_DIR"/"$MODEL"_iso_"$MPS_PERC"
+NSYS_ISO_FILE="$OUTPUT_DIR"/"$MODEL"_test_copy_"$MPS_PERC"
 
 echo "------------------------------------"
 echo "Starting MPS"
@@ -28,22 +28,14 @@ function cleanup() {
 trap "cleanup; exit" SIGINT
 
 # collect cuda trace in isolation
-# nsys profile \
-#     -w true \
-#     --trace cuda \
-#     --capture-range=cudaProfilerApi \
-#     --trace-fork-before-exec=true \
-#     --cuda-graph-trace node \
-#     --force-overwrite true \
-#     -o "$NSYS_ISO_FILE".nsys-rep \
-#         python3 main.py \
-#             --model $MODEL \
-#             --profile $PROFILE_TYPE \
-#             --prompt_size $PROMPT_SIZE \
-#             --num_tokens $NUM_TOKENS \
-#             --batch_size $BATCH_SIZE \
-#             --mps $MPS_PERC
-python3 inter_sm/mps_test.py \
+nsys profile \
+    -w true \
+    --trace cuda \
+    --trace-fork-before-exec=true \
+    --cuda-graph-trace node \
+    --force-overwrite true \
+     -o "$NSYS_ISO_FILE".nsys-rep \
+    python3 inter_sm/mps_test.py \
             --model $MODEL \
             --profile $PROFILE_TYPE \
             --prompt_size $PROMPT_SIZE \
