@@ -15,7 +15,7 @@ import json
 from vllm import LLM
 from vllm.sampling_params import SamplingParams
 from vllm.inputs import PromptType
-from vllm.interference.inter_funcs import CopyKernel
+from vllm.interference.inter_funcs import CopyKernel, ComputeKernel, kernel_name_dict
 
 
 model_names = {
@@ -49,7 +49,7 @@ def run_inference(args, barrier):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.8,
+        gpu_memory_utilization=0.95,
         profile_prefill=(args.profile=="prefill"),
         profile_decode=(args.profile=="decode"),
         profile_full=(args.profile=="full"),
@@ -71,7 +71,8 @@ def run_inference(args, barrier):
     if profile_external_loop:
         torch.cuda.cudart().cudaProfilerStart()
 
-    barrier.wait()
+    if barrier:
+        barrier.wait()
 
     for i in range(args.num_warmup+1):
         print(f"Example {i}")
@@ -99,14 +100,17 @@ def run_inter(args, barrier):
     init_args=inter_config_dict["init_args"]
     init_args["device"] = torch.device('cuda')
     run_args=inter_config_dict["run_args"]
+    run_args["num_tb"] = args.inter_tb
 
-    copy_kernel = CopyKernel(**init_args)
-    print(f"After copy kernel ...")
+    # TODO
+    interference_class=kernel_name_dict[inter_config_dict["kernel_name"]]
+    inter_kernel = interference_class(**init_args)
+    inter_kernel.run(**run_args)
 
     barrier.wait()
 
     print(f"Start kernel, run_args is {run_args}")
-    copy_kernel.run(**run_args)
+    inter_kernel.run(**run_args)
     print(f"Exiting....")
 
 
@@ -127,18 +131,27 @@ if __name__ == "__main__":
     parser.add_argument("--inter_decode", default=False, action='store_true', help="Launch interference kernel during decode")
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
+    parser.add_argument("--inter_tb", type=int, default=0, help="Number of thread blocks of the interfering kernel")
+
+
     user_args = parser.parse_args()
     check_args(user_args)
 
     mp.set_start_method('spawn')
 
-    barrier = mp.Barrier(2)
+    do_interference = False
+    if user_args.interference_config_json and user_args.inter_tb > 0:
+        do_interference = True
+
+    barrier = mp.Barrier(2) if do_interference else None
 
     llm = mp.Process(target=run_inference, args=(user_args, barrier))
     llm.start()
 
-    interf = mp.Process(target=run_inter, args=(user_args, barrier))
-    interf.start()
+    if do_interference:
+        interf = mp.Process(target=run_inter, args=(user_args, barrier))
+        interf.start()
 
     llm.join()
-    interf.join()
+    if do_interference:
+        interf.join()
