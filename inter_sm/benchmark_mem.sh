@@ -6,25 +6,24 @@ NUM_TOKENS=10
 PROMPT_SIZE=1000
 PROFILE_TYPE=decode
 
-OUTPUT_DIR=output_bench
 MPS_PERC=50
 INTER_FILE="inter_sm/copy_kernel_config.json"
-RESULTS="inter_sm/results"
+RESULTS="inter_sm/results_mem"
 
 TB_SIZES=(0 33 66 99 132)
 
-# for tb in "${TB_SIZES[@]}"
-# do
-#     echo "$tb"
-#     python3 inter_sm/mps_test.py \
-#             --model $MODEL \
-#             --profile $PROFILE_TYPE \
-#             --prompt_size $PROMPT_SIZE \
-#             --num_tokens $NUM_TOKENS \
-#             --batch_size $BATCH_SIZE \
-#             --mps $MPS_PERC \
-#             --interference_config_json $INTER_FILE \
-#             --inter_tb $tb > "$RESULTS/output_mem_$tb"
-# done
+for tb in "${TB_SIZES[@]}"
+do
+    echo "$tb"
+    python3 inter_sm/mps_test.py \
+            --model $MODEL \
+            --profile $PROFILE_TYPE \
+            --prompt_size $PROMPT_SIZE \
+            --num_tokens $NUM_TOKENS \
+            --batch_size $BATCH_SIZE \
+            --mps $MPS_PERC \
+            --interference_config_json $INTER_FILE \
+            --inter_tb $tb > "$RESULTS/output_mem_$tb"
+done
 
 python inter_sm/process_results.py $RESULTS inter_sm/mem_tb_nums.png

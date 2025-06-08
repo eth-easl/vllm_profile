@@ -1,0 +1,21 @@
+#!/bin/bash
+
+MODEL=llama
+BATCH_SIZE=16
+NUM_TOKENS=10
+PROMPT_SIZE=1000
+PROFILE_TYPE=decode
+
+MPS_PERC=50
+INTER_FILE="inter_sm/l2_kernel_config.json"
+RESULTS="inter_sm/results_l2"
+
+python3 inter_sm/mps_test.py \
+    --model $MODEL \
+    --profile $PROFILE_TYPE \
+    --prompt_size $PROMPT_SIZE \
+    --num_tokens $NUM_TOKENS \
+    --batch_size $BATCH_SIZE \
+    --mps $MPS_PERC \
+    --interference_config_json $INTER_FILE \
+    --inter_tb 66
