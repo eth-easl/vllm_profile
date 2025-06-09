@@ -12,6 +12,20 @@ RESULTS="inter_sm/results_mem"
 
 TB_SIZES=(0 33 66 99 132)
 
+
+echo "------------------------------------"
+echo "Starting MPS"
+export CUDA_VISIBLE_DEVICES=0
+export CUDA_MPS_PIPE_DIRECTORY=/tmp/nvidia-mps # Select a location that’s accessible to the given $UID
+export CUDA_MPS_LOG_DIRECTORY=/tmp/nvidia-log # Select a location that’s accessible to the given $UID
+nvidia-cuda-mps-control -d
+
+function cleanup() {
+    echo "Shutting down MPS control daemon..."
+    echo quit | nvidia-cuda-mps-control
+    echo "MPS control daemon shut down."
+}
+
 for tb in "${TB_SIZES[@]}"
 do
     echo "$tb"

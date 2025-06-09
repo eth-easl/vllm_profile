@@ -10,6 +10,20 @@ MPS_PERC=50
 INTER_FILE="inter_sm/l2_kernel_config.json"
 RESULTS="inter_sm/results_l2"
 
+echo "------------------------------------"
+echo "Starting MPS"
+export CUDA_VISIBLE_DEVICES=0
+export CUDA_MPS_PIPE_DIRECTORY=/tmp/nvidia-mps # Select a location that’s accessible to the given $UID
+export CUDA_MPS_LOG_DIRECTORY=/tmp/nvidia-log # Select a location that’s accessible to the given $UID
+nvidia-cuda-mps-control -d
+
+function cleanup() {
+    echo "Shutting down MPS control daemon..."
+    echo quit | nvidia-cuda-mps-control
+    echo "MPS control daemon shut down."
+}
+
+
 python3 inter_sm/mps_test.py \
     --model $MODEL \
     --profile $PROFILE_TYPE \
