@@ -281,7 +281,7 @@ extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads
     printf("BEFORE RUNNING\n");
 
     //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
-    copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+    interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
     CUDACHECK(cudaDeviceSynchronize()); // seperate process
     printf("AFTER RUNNING\n");
 }

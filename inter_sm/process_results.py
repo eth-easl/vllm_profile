@@ -19,7 +19,7 @@ def get_token_time(filename, offset):
                 step = int(tokens[1])
                 value = float(tokens[-2])
                 if step % offset != 0:
-                     values.append(value)
+                    values.append(value)
 
     print(values)
     values = values[3:]
