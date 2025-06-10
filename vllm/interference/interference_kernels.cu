@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <cuda_runtime.h>
+#include <cstring>  // for strcmp
 
 using namespace std;
 
@@ -13,6 +14,60 @@ using namespace std;
             exit(1);                                                                              \
         }                                                                                         \
     } while (0)
+
+
+__global__ void sleep_kernel(long long num_itr)
+{
+    for (long long i = 0; i < num_itr; ++i)
+    {
+        asm volatile("nanosleep.u32 1000000;");
+    }
+}
+
+
+__global__ void fma_fp32_ilp1(float *a, float *b, float *c, long long num_itrs)
+{
+    float op1 = a[threadIdx.x];
+    float op2 = b[threadIdx.x];
+    float op3 = 1.0f;
+    for (long long i = 0; i < num_itrs; i++)
+    {
+        op3 = __fmaf_rn(op1, op2, op3);
+    }
+    c[threadIdx.x] = op3;
+}
+
+
+__global__ void fma_fp32_ilp2(float *a, float *b, float *c, long long num_itrs)
+{
+    float op1 = a[threadIdx.x];
+    float op2 = b[threadIdx.x];
+    float op3 = 1.0f;
+    float op4 = 1.0f;
+    for (long long i = 0; i < num_itrs; i++)
+    {
+        op3 = __fmaf_rn(op1, op2, op3);
+        op4 = __fmaf_rn(op1, op2, op4);
+    }
+    c[threadIdx.x] = op3 + op4;
+}
+
+
+__global__ void fma_fp32_ilp3(float *a, float *b, float *c, long long num_itrs)
+{
+    float op1 = a[threadIdx.x];
+    float op2 = b[threadIdx.x];
+    float op3 = 1.0f;
+    float op4 = 1.0f;
+    float op5 = 1.0f;
+    for (long long i = 0; i < num_itrs; i++)
+    {
+        op3 = __fmaf_rn(op1, op2, op3);
+        op4 = __fmaf_rn(op1, op2, op4);
+        op5 = __fmaf_rn(op1, op2, op5);
+    }
+    c[threadIdx.x] = op3 + op4 + op5;
+}
 
 
 __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
@@ -34,7 +89,26 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
 }
 
 
-__global__ void copy_kernel(float *in, float *out, long long num_floats, long long num_itr)
+__global__ void mul_fp32_ilp4(float *a, float *b, float *c, long long num_itr)
+{
+    float op1 = a[threadIdx.x];
+    float op2 = b[threadIdx.x];
+    float op3 = 1.0f;
+    float op4 = 1.0f;
+    float op5 = 1.0f;
+    float op6 = 1.0f;
+    for (long long i = 0; i < num_itr; i++)
+    {
+        op3 = __fmul_rn(op1, op3);
+        op4 = __fmul_rn(op2, op4);
+        op5 = __fmul_rn(op1, op5);
+        op6 = __fmul_rn(op2, op6);
+    }
+    c[threadIdx.x] = op3 + op4 + op5 + op6;
+}
+
+
+__global__ void interf_copy_kernel(float *in, float *out, long long num_floats, long long num_itr)
 {
     // copies in to out, using memory coalescing
     size_t start = threadIdx.x + blockDim.x * blockIdx.x;
@@ -46,6 +120,14 @@ __global__ void copy_kernel(float *in, float *out, long long num_floats, long lo
             out[i] = in[i];
         }
     }
+}
+
+
+extern "C"
+{
+    struct SleepKernelData{
+        cudaStream_t stream;
+    };
 }
 
 
@@ -66,6 +148,18 @@ extern "C" {
         float *d_out;
         cudaStream_t stream;
     };
+}
+
+
+extern "C" SleepKernelData* init_sleep()
+{
+    cudaStream_t stream;
+    CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
+
+    SleepKernelData* skd = (SleepKernelData*)malloc(sizeof(SleepKernelData));
+    skd->stream = stream;
+
+    return skd;
 }
 
 
@@ -137,16 +231,62 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     return ckd;
 }
 
-extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_itrs)
+
+extern "C" void run_sleep_kernel(SleepKernelData* skd, int num_tb, int num_threads_per_tb, long long num_itrs)
 {
-    CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp4, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
-    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    int shared_mem_config = 75;
+    CUDACHECK(cudaFuncSetAttribute(sleep_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+    sleep_kernel<<<num_tb, num_threads_per_tb, 0, skd->stream>>>(num_itrs);
+}
+
+
+extern "C" void run_compute_kernel(const char* kernel_name, ComputeKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_itrs)
+{
+    int shared_mem_config = 75;
+    if (strcmp(kernel_name, "fma_fp32_ilp1") == 0)
+    {
+        CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp1, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+        fma_fp32_ilp1<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    }
+    else if (strcmp(kernel_name, "fma_fp32_ilp2") == 0)
+    {
+        CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp2, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+        fma_fp32_ilp2<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    }
+    else if (strcmp(kernel_name, "fma_fp32_ilp3") == 0)
+    {
+        CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp3, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+        fma_fp32_ilp3<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    }
+    else if (strcmp(kernel_name, "fma_fp32_ilp4") == 0)
+    {
+        CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp4, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+        fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    }
+    else if (strcmp(kernel_name, "mul_fp32_ilp4") == 0)
+    {
+        CUDACHECK(cudaFuncSetAttribute(mul_fp32_ilp4, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+        mul_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    } else {
+        printf("Unknown kernel %s\n", kernel_name);
+    }
 }
 
 extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
 {
-    CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
-    copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+    int shared_mem_config = 50;
+    CUDACHECK(cudaFuncSetAttribute(interf_copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, shared_mem_config));
+    interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+}
+
+
+extern "C" void free_sleep(SleepKernelData* skd)
+{
+    if (skd)
+    {
+        cudaStreamDestroy(skd->stream);
+        free(skd);
+    }
 }
 
 extern "C" void free_compute_memory(ComputeKernelData* ckd)
