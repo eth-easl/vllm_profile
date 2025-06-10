@@ -4,7 +4,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 fontsize = 14
-interf_kernels = ["fma_fp32_ilp1", "fma_fp32_ilp2", "fma_fp32_ilp3", "fma_fp32_ilp4"]
 
 def get_token_time(filename, offset):
     values = []
@@ -20,31 +19,41 @@ def get_token_time(filename, offset):
 
     print(values)
     values = values[3:]
-    return np.average(values)
+    return np.percentile(values, 95)
 
-def get_data_mem(directory):
+def get_data_mem(directory, configs):
     vals = []
-    for ik in interf_kernels:
-        input_file = os.path.join(directory, f"{ik}.txt")
-        value = get_token_time(input_file, 6)
+    for conf in configs:
+        input_file = os.path.join(directory, f"{conf}.txt")
+        value = get_token_time(input_file, 11)
         vals.append(value)
     return vals
 
-def plot_data_mem(data, output_dir: str):
+def plot_data_mem(data, output_dir: str, configs):
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.bar(interf_kernels, data)
-    ax.set_xlabel("Interference Kernel", fontsize=fontsize)
+    ax.bar(configs, data)
+    ax.set_xlabel("Configuration", fontsize=fontsize)
     ax.set_ylabel("TPOT (ms)", fontsize=fontsize)
-    ax.set_xticks(interf_kernels)
+    ax.set_xticks(configs)
 
     plt.yticks(fontsize=fontsize)
     plt.xticks(fontsize=fontsize)
 
-    plt.savefig(os.path.join(output_dir, "ipc.png"))
+    plt.savefig(os.path.join(output_dir, "plot.png"))
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input_dir", type=str, default="output/gemma-1b", help="Directory containing the result files")
+    parser.add_argument("--tb_scheduler", action="store_true", help="TB scheduler interference")
+    parser.add_argument("--ipc", action="store_true", help="IPC interference")
     args = parser.parse_args()
-    data = get_data_mem(args.input_dir)
-    plot_data_mem(data, args.input_dir)
+    
+    if args.tb_scheduler:
+        configs = ["iso", "col"]
+    elif args.ipc:
+        configs = ["fma_fp32_ilp1", "fma_fp32_ilp2", "fma_fp32_ilp3", "fma_fp32_ilp4"]
+    else:
+        raise ValueError("Please specify either --tb_scheduler or --ipc")
+
+    data = get_data_mem(args.input_dir, configs)
+    plot_data_mem(data, args.input_dir, configs)
