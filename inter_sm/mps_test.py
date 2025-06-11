@@ -102,6 +102,11 @@ def run_inter(args, barrier):
     run_args=inter_config_dict["run_args"]
     run_args["num_tb"] = args.inter_tb
 
+    # only set num_floats if >0
+    if args.inter_num_floats > 0:
+        run_args["num_floats"] = args.inter_num_floats
+        init_args["num_floats"] = args.inter_num_floats
+
     # TODO
     interference_class=kernel_name_dict[inter_config_dict["kernel_name"]]
     inter_kernel = interference_class(**init_args)
@@ -132,6 +137,7 @@ if __name__ == "__main__":
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
     parser.add_argument("--inter_tb", type=int, default=0, help="Number of thread blocks of the interfering kernel")
+    parser.add_argument("--inter_num_floats", type=int, default=0, help="Number of floats in interference kernel vectors")
 
 
     user_args = parser.parse_args()
