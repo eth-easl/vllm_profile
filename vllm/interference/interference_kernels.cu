@@ -15,7 +15,17 @@ using namespace std;
     } while (0)
 
 
-__global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
+__device__ uint get_smid(void) {
+
+     uint ret;
+
+     asm("mov.u32 %0, %smid;" : "=r"(ret) );
+
+     return ret;
+
+}
+
+__global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs, int *sm)
 {
     float op1 = a[threadIdx.x];
     float op2 = b[threadIdx.x];
@@ -23,6 +33,10 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
     float op4 = 1.0f;
     float op5 = 1.0f;
     float op6 = 1.0f;
+
+    if (threadIdx.x==0)
+      sm[blockIdx.x]=get_smid();
+
     for (long long i = 0; i < num_itrs; i++)
     {
         op3 = __fmaf_rn(op1, op2, op3);
@@ -31,6 +45,7 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
         op6 = __fmaf_rn(op1, op2, op6);
     }
     c[threadIdx.x] = op3 + op4 + op5 + op6;
+
 }
 
 
@@ -109,6 +124,7 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     cudaStream_t stream;
     float *a, *b, *d_a, *d_b, *d_c;
 
+    printf("num_elems is %d\n", num_elems);
     size_t size_bytes = num_elems * sizeof(float);
 
     a = (float *)malloc(size_bytes);
@@ -138,13 +154,30 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     ckd->d_c = d_c;
     ckd->stream = stream;
 
+    struct cudaDeviceProp devProp;
+    cudaGetDeviceProperties(&devProp, 0);
+    printf("cudaDevAttrMultiProcessorCount: %d\n\n", devProp.multiProcessorCount);
+
     return ckd;
 }
 
 extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_itrs)
 {
-    CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp4, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
-    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
+    int *sm, *sm_d;
+    sm = (int *) malloc(num_tb*sizeof(*sm));
+    cudaMalloc((void**)&sm_d,num_tb*sizeof(*sm_d));
+
+    printf("BEFORE RUNNING\n");
+
+    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs, sm_d);
+    CUDACHECK(cudaDeviceSynchronize()); // seperate process
+    printf("AFTER RUNNING\n");
+
+    cudaMemcpy(sm, sm_d, num_tb*sizeof(int), cudaMemcpyDeviceToHost);
+
+    for (int i=0;i<num_tb;i++)
+      printf("[INTERFERENCE] %d %d\n",i,sm[i]);
+
 }
 
 extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)

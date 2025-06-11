@@ -43,8 +43,8 @@ def plot_data_mem(data):
     plt.yticks(fontsize=fontsize)
     plt.xticks(fontsize=fontsize)
 
-    plt.savefig("inter_sm/mem_tb_nums.png")
+    plt.savefig("inter_sm/results_mem/mem_tb_nums.png")
 
 if __name__=="__main__":
-    data = get_data_mem("inter_sm/results")
+    data = get_data_mem("inter_sm/results_mem")
     plot_data_mem(data)
