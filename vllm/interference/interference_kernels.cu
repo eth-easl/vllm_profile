@@ -34,8 +34,8 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs, 
     float op5 = 1.0f;
     float op6 = 1.0f;
 
-    if (threadIdx.x==0)
-      sm[blockIdx.x]=get_smid();
+    // if (threadIdx.x==0)
+    //   sm[blockIdx.x]=get_smid();
 
     for (long long i = 0; i < num_itrs; i++)
     {
@@ -173,10 +173,10 @@ extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_t
     CUDACHECK(cudaDeviceSynchronize()); // seperate process
     printf("AFTER RUNNING\n");
 
-    cudaMemcpy(sm, sm_d, num_tb*sizeof(int), cudaMemcpyDeviceToHost);
+    // cudaMemcpy(sm, sm_d, num_tb*sizeof(int), cudaMemcpyDeviceToHost);
 
-    for (int i=0;i<num_tb;i++)
-      printf("[INTERFERENCE] %d %d\n",i,sm[i]);
+    // for (int i=0;i<num_tb;i++)
+    //   printf("[INTERFERENCE] %d %d\n",i,sm[i]);
 
 }
 

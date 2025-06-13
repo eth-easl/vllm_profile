@@ -1,12 +1,12 @@
 {
     "kernel_name": "ComputeKernel",
     "init_args": {
-        "shared_lib": "/home/fot/vllm_profile/vllm/interference/build/libinterference_kernels.so",
-        "num_floats": 128
+        "shared_lib": "/scratch/fstrati/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+        "num_floats": 1024
     },
     "run_args": {
         "num_tb": 66,
-        "num_threads_per_block": 128,
-        "num_itrs": 1000000000
+        "num_threads_per_block": 1024,
+        "num_itrs": 500000000
     }
 }
