@@ -19,6 +19,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import (TYPE_CHECKING, Any, Callable, ClassVar, Literal, Optional,
                     Protocol, TypeVar, Union, cast, get_args, get_origin)
+from multiprocessing import Queue
 
 import torch
 from pydantic import BaseModel, Field, PrivateAttr
@@ -46,6 +47,7 @@ from vllm.transformers_utils.utils import is_s3, maybe_model_redirect
 from vllm.utils import (GiB_bytes, LayerBlockType, cuda_device_count_stateless,
                         get_cpu_memory, get_open_port, is_torch_equal_or_newer,
                         random_uuid, resolve_obj_by_qualname)
+
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
@@ -405,6 +407,8 @@ class ModelConfig:
     """ Used for full profiling (prefill + decode) """
     profile_step_start: int = 0
     """ Step to start profiling from. If no warmup, set to 0. If you want to profile after warmup, set to warmup*num_tokens """
+    step_time_queue: Queue = None
+    """ Queue to push gpu worker step times to """
 
 
     def compute_hash(self) -> str:

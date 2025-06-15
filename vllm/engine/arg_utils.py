@@ -11,6 +11,7 @@ from dataclasses import MISSING, dataclass, fields
 from itertools import permutations
 from typing import (Any, Callable, Dict, List, Literal, Optional, Type,
                     TypeVar, Union, cast, get_args, get_origin)
+from multiprocessing import Queue
 
 import torch
 from typing_extensions import TypeIs, deprecated
@@ -396,6 +397,8 @@ class EngineArgs:
     profile_decode: bool = False
     profile_full: bool = False
     profile_step_start: int = 0
+    step_time_queue: Queue = None
+
 
     inter_prefill: bool = InterferenceConfig.inter_prefill
     inter_decode: bool = InterferenceConfig.inter_decode
@@ -930,7 +933,8 @@ class EngineArgs:
             profile_prefill=self.profile_prefill,
             profile_decode=self.profile_decode,
             profile_full=self.profile_full,
-            profile_step_start=self.profile_step_start
+            profile_step_start=self.profile_step_start,
+            step_time_queue=self.step_time_queue,
         )
 
     def create_load_config(self) -> LoadConfig:
