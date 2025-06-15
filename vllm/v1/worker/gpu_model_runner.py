@@ -9,6 +9,7 @@ import numpy as np
 import torch
 import torch.distributed
 import torch.nn as nn
+from multiprocessing import Queue
 
 from vllm.attention import AttentionType, get_attn_backend
 from vllm.attention.layer import Attention
@@ -87,6 +88,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.profile_decode = self.vllm_config.model_config.profile_decode
         self.profile_full = self.vllm_config.model_config.profile_full
         self.profile_step_start = self.vllm_config.model_config.profile_step_start
+        self.step_time_queue: Queue = self.vllm_config.model_config.step_time_queue
 
 
         from vllm.model_executor.models.utils import set_cpu_offload_max_bytes
@@ -1367,7 +1369,11 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         self.end_event.record()
         torch.cuda.synchronize()
-        print(f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
+        step_time = self.start_event.elapsed_time(self.end_event)
+        print(f"Step {self.times_called} took {step_time} ms")
+
+        if self.step_time_queue is not None:
+            self.step_time_queue.put((self.times_called, step_time))
 
         self.times_called += 1
 
