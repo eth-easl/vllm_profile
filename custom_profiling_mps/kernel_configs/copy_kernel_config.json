@@ -1,0 +1,13 @@
+{
+    "kernel_name": "CopyKernel",
+    "init_args": {
+        "shared_lib": "/infra02/lschul/vllm-gh200/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+        "num_floats": 429496729
+    },
+    "run_args": {
+        "num_tb": 33,
+        "num_threads_per_block": 1024,
+        "num_floats": 429496729,
+        "num_itrs": 10000
+    }
+}
