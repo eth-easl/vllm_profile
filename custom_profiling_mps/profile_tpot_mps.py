@@ -2,6 +2,9 @@ import mps
 import datetime
 import os
 import subprocess as sp
+import argparse
+
+import arg_utils
 
 base_dir = os.path.dirname(__file__)
 
@@ -12,9 +15,12 @@ def profile_tpot_mps(
     mps_range,
     dir_out: str = DIR_OUT,
     iterations: int = 1,
+    label: str = None,
+    inference_args: argparse.Namespace = None,
 ):
     id = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    dir_out_session = os.path.join(dir_out, id)
+    id_extended = id if label is None else f"{label}_{id}"
+    dir_out_session = os.path.join(dir_out, id_extended)
 
     mps.start_mps()
 
@@ -30,9 +36,10 @@ def profile_tpot_mps(
 
                 cmd = [
                     "python3", SCRIP_INFERENCE,
-                    "--num-tokens", "100",
                     "-o", path_out,
                 ]
+
+                cmd += arg_utils.args_to_subprocess_list(inference_args)
 
                 sp.run(args=cmd, check=True,)
 
@@ -51,11 +58,20 @@ if __name__ == "__main__":
     parser.add_argument("--mps-step", type=int, default=5, help="mps perc. step size (default: 5)")
     parser.add_argument("-o", "--dir-out", type=str, default=DIR_OUT, help=f"base fir for step timings (default: {DIR_OUT})")
     parser.add_argument("-i", "--iterations", type=int, default=1)
+    parser.add_argument("-l", "--label", type=str, default=None, help="label for results")
+    
+    # add args for inference parameters
+    arg_utils.add_inference_args(parser)
 
     args = parser.parse_args()
 
     profile_tpot_mps(
-        dir_out=args.dir_out,
-        mps_range=list(range(args.mps_min, args.mps_max + 1, args.mps_step)),
-        iterations=args.iterations,
+        dir_out=arg_utils.get_and_remove("dir_out"),
+        mps_range=list(range(
+            arg_utils.get_and_remove("mps_min"), 
+            arg_utils.get_and_remove("mps_max") + 1, 
+            arg_utils.get_and_remove("mps_step")
+        )),
+        iterations=arg_utils.get_and_remove("iterations"),
+        inference_args=args,
     )

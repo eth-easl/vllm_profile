@@ -5,10 +5,15 @@ load_dotenv()
 
 import argparse
 import torch
-import time
 import numpy as np
 from multiprocessing import Queue
 import os
+
+from vllm import LLM
+from vllm.sampling_params import SamplingParams
+from vllm.inputs import PromptType
+
+from arg_utils import create_inference_parser
 
 
 model_names = {
@@ -23,8 +28,6 @@ model_names = {
 }
 
 def get_dummy_prompts(batch_size: int, prompt_size: int):
-    
-    from vllm.inputs import PromptType
 
     dummy_prompt_token_ids = np.random.randint(
         10000, size=(batch_size, prompt_size)
@@ -67,8 +70,8 @@ def handle_queue(queue: Queue, out_path: str):
 
 def run_iteration(
         i: int,
-        llm, 
-        sampling_params, 
+        llm: LLM, 
+        sampling_params: SamplingParams, 
         batch_size: int, 
         prompt_size: int,
         step_time_queue: Queue = None,
@@ -101,9 +104,6 @@ def run_inference(
         num_warmup_iterations: int = 0,
         path_step_times: str = None,
     ):
-
-    from vllm import LLM
-    from vllm.sampling_params import SamplingParams
 
     sampling_params = SamplingParams(
         max_tokens=num_tokens,
@@ -142,14 +142,9 @@ def run_inference(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=str, default="llama", help="model to run")
-    parser.add_argument("--num-tokens", type=int, default=5, help="Number of tokens to generate")
-    parser.add_argument("--prompt-size", type=int, default=1000, help="Number of tokens in the prompt")
-    parser.add_argument("--batch-size", type=int, default=1, help="Batch size used for serving")
-    parser.add_argument("--num-warmup", type=int, default=2, help="Number of warmup steps")
-    parser.add_argument("-o", "--path-out", type=str, default=None, help=f"path for step timings")
 
+    parser = create_inference_parser()
+    parser.add_argument("-o", "--path-out", type=str, default=None, help=f"path for step timings")
     args = parser.parse_args()
 
     run_inference(
