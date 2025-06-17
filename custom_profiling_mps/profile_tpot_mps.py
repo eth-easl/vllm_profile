@@ -29,7 +29,6 @@ def profile_tpot_mps(
             for mps_perc in mps_range:
 
                 print(f"[$$$] Running with MPS-Perc of {mps_perc}")
-                os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(mps_perc)
 
                 path_out = os.path.join(dir_out_session, str(i), f"{mps_perc}.csv")
                 os.makedirs(os.path.basename(path_out), exist_ok=True)
@@ -37,6 +36,8 @@ def profile_tpot_mps(
                 cmd = [
                     "python3", SCRIP_INFERENCE,
                     "-o", path_out,
+                    "--mps-llm", str(mps_perc),
+                    "--mps-interference", str(100 - mps_perc),
                 ]
 
                 cmd += arg_utils.args_to_subprocess_list(inference_args)
