@@ -1068,7 +1068,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
     ) -> Union[ModelRunnerOutput, IntermediateTensors]:
         # Update KVConnector with the KVConnector metadata forward().
 
-        print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
+        if not self.step_time_queue:
+            print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
 
         self.start_event.record()
 
@@ -1370,11 +1371,11 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.end_event.record()
         torch.cuda.synchronize()
         step_time = self.start_event.elapsed_time(self.end_event)
-        print(f"Step {self.times_called} took {step_time} ms")
 
         if self.step_time_queue is not None:
             self.step_time_queue.put((self.times_called, step_time))
-
+        else:
+            print(f"Step {self.times_called} took {step_time} ms")
         self.times_called += 1
 
         return ModelRunnerOutput(
