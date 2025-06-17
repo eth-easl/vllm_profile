@@ -10,7 +10,7 @@ def add_inference_args(parser: argparse.ArgumentParser):
     parser.add_argument("--num-warmup", type=int, default=2, help="Number of warmup steps")
     parser.add_argument("--interference-config", type=str, default=None, help="path of interference config")
     parser.add_argument("--interference-tb", type=int, default=None, help="number of thread blocks of interference kernel")
-    parser.add_argument("--hg-offline", action="store_true", help="don't connect to HF (use cached models)")
+    parser.add_argument("--hf-offline", action="store_true", help="don't connect to HF (use cached models)")
     return parser
 
 def create_inference_parser():
@@ -23,9 +23,11 @@ def has_interference(args: argparse.Namespace):
     if path_config is not None and not os.path.isfile(path_config):
         raise ValueError(f"Path '{path_config}' does not point to a valid config")
 
-    tb = vars(args).get("interference_tb", 0)
+    tb = vars(args).get("interference_tb", None)
+    if path_config is not None and tb is not None and tb == 0:
+        raise ValueError(f"Interference with 0 TB will have no effect")
 
-    return path_config is not None and tb > 0
+    return path_config is not None
 
 def args_to_subprocess_list(args, exclude=None):
     """Convert argparse Namespace to list of command line arguments.

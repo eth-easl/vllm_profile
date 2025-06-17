@@ -9,7 +9,7 @@ import arg_utils
 base_dir = os.path.dirname(__file__)
 
 DIR_OUT = f"{base_dir}/data/"
-SCRIP_INFERENCE = f"{base_dir}/run_inference.py"
+SCRIP_INFERENCE = f"{base_dir}/launch.py"
 
 def profile_tpot_mps(
     mps_range,
@@ -31,7 +31,7 @@ def profile_tpot_mps(
                 print(f"[$$$] Running with MPS-Perc of {mps_perc}")
 
                 path_out = os.path.join(dir_out_session, str(i), f"{mps_perc}.csv")
-                os.makedirs(os.path.basename(path_out), exist_ok=True)
+                os.makedirs(os.path.dirname(path_out), exist_ok=True)
 
                 cmd = [
                     "python3", SCRIP_INFERENCE,
@@ -67,12 +67,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     profile_tpot_mps(
-        dir_out=arg_utils.get_and_remove("dir_out"),
+        dir_out=arg_utils.get_and_remove(args, "dir_out"),
         mps_range=list(range(
-            arg_utils.get_and_remove("mps_min"), 
-            arg_utils.get_and_remove("mps_max") + 1, 
-            arg_utils.get_and_remove("mps_step")
+            arg_utils.get_and_remove(args, "mps_min"), 
+            arg_utils.get_and_remove(args, "mps_max") + 1, 
+            arg_utils.get_and_remove(args, "mps_step")
         )),
-        iterations=arg_utils.get_and_remove("iterations"),
+        iterations=arg_utils.get_and_remove(args, "iterations"),
+        label=arg_utils.get_and_remove(args, "label"),
         inference_args=args,
     )

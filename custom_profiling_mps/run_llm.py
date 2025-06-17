@@ -4,12 +4,14 @@ from dotenv import load_dotenv
 # load HF_TOKEN from .env file
 load_dotenv()
 
-import torch
 import multiprocessing
 import numpy as np
 from multiprocessing import Queue
 import os
 
+from vllm import LLM, SamplingParams
+from vllm.inputs import PromptType
+import torch
 
 model_names = {
     "llama": "meta-llama/Llama-3.1-8B",
@@ -23,8 +25,6 @@ model_names = {
 }
 
 def get_dummy_prompts(batch_size: int, prompt_size: int):
-
-    from vllm.inputs import PromptType
 
     dummy_prompt_token_ids = np.random.randint(
         10000, size=(batch_size, prompt_size)
@@ -75,7 +75,6 @@ def run_iteration(
         step_time_out_path: str = None,
     ):
 
-    from vllm import LLM
     llm: LLM = llm # for type annotations 
 
     print(f"Starting Batch {i}")
@@ -106,8 +105,6 @@ def run_llm(
         barrier: multiprocessing.synchronize.Barrier = None,
         mps_perc: int = None,
     ):
-
-    from vllm import LLM, SamplingParams
 
     if mps_perc is not None:
         os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(mps_perc)
