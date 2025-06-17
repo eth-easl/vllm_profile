@@ -1,19 +1,14 @@
+import multiprocessing.synchronize
 from dotenv import load_dotenv
 
 # load HF_TOKEN from .env file
 load_dotenv()
 
-import argparse
 import torch
+import multiprocessing
 import numpy as np
 from multiprocessing import Queue
 import os
-
-from vllm import LLM
-from vllm.sampling_params import SamplingParams
-from vllm.inputs import PromptType
-
-from arg_utils import create_inference_parser
 
 
 model_names = {
@@ -28,6 +23,8 @@ model_names = {
 }
 
 def get_dummy_prompts(batch_size: int, prompt_size: int):
+
+    from vllm.inputs import PromptType
 
     dummy_prompt_token_ids = np.random.randint(
         10000, size=(batch_size, prompt_size)
@@ -70,13 +67,16 @@ def handle_queue(queue: Queue, out_path: str):
 
 def run_iteration(
         i: int,
-        llm: LLM, 
-        sampling_params: SamplingParams, 
+        llm, 
+        sampling_params, 
         batch_size: int, 
         prompt_size: int,
         step_time_queue: Queue = None,
         step_time_out_path: str = None,
     ):
+
+    from vllm import LLM
+    llm: LLM = llm # for type annotations 
 
     print(f"Starting Batch {i}")
 
@@ -96,14 +96,21 @@ def run_iteration(
     print(f"Batch {i} took {start.elapsed_time(end)} ms")
 
 
-def run_inference(
+def run_llm(
         model: str,
         num_tokens: int,
         batch_size: int,
         prompt_size: int,
         num_warmup_iterations: int = 0,
         path_step_times: str = None,
+        barrier: multiprocessing.synchronize.Barrier = None,
+        mps_perc: int = None,
     ):
+
+    from vllm import LLM, SamplingParams
+
+    if mps_perc is not None:
+        os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(mps_perc)
 
     sampling_params = SamplingParams(
         max_tokens=num_tokens,
@@ -122,10 +129,16 @@ def run_inference(
         max_model_len=max(batch_size*prompt_size, 2048),
         enable_chunked_prefill=False,
         gpu_memory_utilization=0.8,
+        dtype="bfloat16",
         step_time_queue=step_time_queue,
     )
     
     print("Model initialization completed")
+
+    torch.cuda.synchronize()
+
+    if barrier is not None:
+        barrier.wait()
 
     for i in range(num_warmup_iterations):
         run_iteration(
@@ -138,20 +151,4 @@ def run_inference(
         i="r1", llm=llm, sampling_params=sampling_params, 
         batch_size=batch_size, prompt_size=prompt_size,
         step_time_queue=step_time_queue, step_time_out_path=path_step_times,
-    )
-
-
-if __name__ == "__main__":
-
-    parser = create_inference_parser()
-    parser.add_argument("-o", "--path-out", type=str, default=None, help=f"path for step timings")
-    args = parser.parse_args()
-
-    run_inference(
-        model=args.model,
-        num_tokens=args.num_tokens,
-        batch_size=args.batch_size,
-        prompt_size=args.prompt_size,
-        num_warmup_iterations=args.num_warmup,
-        path_step_times=args.path_out,
     )
