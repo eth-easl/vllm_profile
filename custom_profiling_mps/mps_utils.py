@@ -25,3 +25,5 @@ def stop_mps():
     except sp.CalledProcessError as e:
         print(f"Error shutting down MPS: {e}")
 
+if __name__ == '__main__':
+    globals()[sys.argv[1]]()

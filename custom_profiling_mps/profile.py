@@ -1,4 +1,4 @@
-import mps
+import mps_utils
 import datetime
 import os
 import subprocess as sp
@@ -22,7 +22,7 @@ def profile_tpot_mps(
     id_extended = id if label is None else f"{label}_{id}"
     dir_out_session = os.path.join(dir_out, id_extended)
 
-    mps.start_mps()
+    mps_utils.start_mps()
 
     try:
         for i in range(iterations):
@@ -47,7 +47,7 @@ def profile_tpot_mps(
     except sp.CalledProcessError as e:
         print(f"Inference failed: {e}")
     finally:
-        mps.stop_mps()
+        mps_utils.stop_mps()
 
 if __name__ == "__main__":
     import argparse
