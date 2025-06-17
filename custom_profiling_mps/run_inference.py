@@ -75,7 +75,7 @@ def run_iteration(
         step_time_out_path: str = None,
     ):
 
-    print(f"================ Starting Batch {i}")
+    print(f"Starting Batch {i}")
 
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
@@ -90,7 +90,7 @@ def run_iteration(
 
     handle_queue(step_time_queue, step_time_out_path)
     
-    print(f"================ Batch {i} took {start.elapsed_time(end)} ms")
+    print(f"Batch {i} took {start.elapsed_time(end)} ms")
 
 
 def run_inference(
