@@ -17,8 +17,13 @@ class CopyKernelData(ctypes.Structure):
         ("stream", ctypes.c_void_p),
     ]
 
+
 class GlobalContextInfo(ctypes.Structure):
     _fields_ = [
+        ("input", ctypes.c_void_p),
+        ("resources", ctypes.c_void_p),
+        ("desc", ctypes.c_void_p),
+        ("gctx", ctypes.c_void_p),
         ("streams", ctypes.c_void_p),
     ]
 
@@ -34,7 +39,7 @@ class GlobalData:
 
 class ComputeKernel:
     def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
-        print(f"At compute kernel")
+        print(f"At compute kernel, with idx {idx}")
         self.lib = ctypes.CDLL(shared_lib)
 
         # set method header from init compute memory function
@@ -74,11 +79,16 @@ class ComputeKernel:
 
 
 class CopyKernel:
-    def __init__(self, num_floats: int, shared_lib: str):
+    def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
+        print(f"At copy kernel, with idx {idx}")
         self.lib = ctypes.CDLL(shared_lib)
 
         # set method header from init compute memory function
-        self.lib.init_copy_memory.argtypes = [ctypes.c_int]
+        self.lib.init_copy_memory.argtypes = [
+            ctypes.c_int,
+            ctypes.POINTER(GlobalContextInfo),
+            ctypes.c_int
+        ]
         self.lib.init_copy_memory.restype = ctypes.POINTER(CopyKernelData)
 
         # set method header of the compute kernel function
@@ -97,8 +107,10 @@ class CopyKernel:
         ]
         self.lib.free_copy_memory.restype = None
 
+        print(f"Before calling init copy")
+
         # initialize input data and move it to device
-        self.copy_kernel_data = self.lib.init_copy_memory(num_floats)
+        self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
 
     def run(
         self, num_tb: int, num_threads_per_block: int, num_floats: int, num_itrs: int

@@ -3,6 +3,7 @@ import torch.multiprocessing as mp
 import argparse
 import json
 import os
+import copy
 
 import torch
 from vllm.interference.inter_funcs import kernel_name_dict, GlobalData
@@ -46,7 +47,7 @@ def run_inter(args, barrier, idx):
     run_args=inter_config_dict["run_args"]
     run_args["num_tb"] = args.inter_tb
 
-    data = GlobalData(init_args['shared_lib'], False)
+    data = GlobalData(init_args['shared_lib'], True)
     init_args["global_data"] = data
     init_args["idx"] = idx
 
@@ -65,6 +66,37 @@ def run_inter(args, barrier, idx):
     torch.cuda.synchronize()
     print(f"Exiting ....")
 
+def run_inter_streams(args):
+    with open(args.interference_config_json, 'r') as f:
+        inter_config_dict = json.load(f)
+
+    interference_class=kernel_name_dict[inter_config_dict["kernel_name"]]
+    init_args=inter_config_dict["init_args"]
+    run_args=inter_config_dict["run_args"]
+    run_args["num_tb"] = args.inter_tb
+
+    data = GlobalData(init_args['shared_lib'], True)
+
+    init_args0 = copy.deepcopy(init_args)
+    init_args0["idx"] = 0
+    init_args0["global_data"] = data
+
+    init_args1 = copy.deepcopy(init_args)
+    init_args1["idx"] = 1
+    init_args1["global_data"] = data
+
+    kernel0 = interference_class(**init_args0)
+    kernel0.run(**run_args)
+
+    kernel1 = interference_class(**init_args1)
+    kernel1.run(**run_args)
+
+    for _ in range(10):
+        kernel0.run(**run_args)
+        kernel1.run(**run_args)
+    torch.cuda.synchronize()
+    print(f"Exiting ....")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -73,20 +105,20 @@ if __name__ == "__main__":
 
     user_args = parser.parse_args()
     mp.set_start_method('spawn')
+    run_inter_streams(user_args)
 
-    do_interference = False
-    if user_args.interference_config_json and user_args.inter_tb > 0:
-        do_interference = True
+    # do_interference = False
+    # if user_args.interference_config_json and user_args.inter_tb > 0:
+    #     do_interference = True
 
-    barrier = mp.Barrier(2) if do_interference else None
+    # barrier = mp.Barrier(1) if do_interference else None
 
-    if do_interference:
-        interf = mp.Process(target=run_inter, args=(user_args, barrier, 0))
-        interf.start()
+    # if do_interference:
+    #     interf = mp.Process(target=run_inter, args=(user_args, barrier, 0))
+    #     interf.start()
 
-    softmax = mp.Process(target=run_inter, args=(user_args, barrier, 1))
-    softmax.start()
-
-    softmax.join()
-    if do_interference:
-        interf.join()
+    # # softmax = mp.Process(target=run_inter, args=(user_args, barrier, 1))
+    # # softmax.start()
+    # # softmax.join()
+    # if do_interference:
+    #     interf.join()
