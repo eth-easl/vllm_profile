@@ -37,6 +37,17 @@ class GlobalData:
 
         self.global_context_info = self.lib.init(use_gcontexts)
 
+    def get_stream_ptr(self, idx):
+        self.lib.get_stream.argtypes = [
+            ctypes.c_int,
+            ctypes.POINTER(GlobalContextInfo),
+        ]
+        self.lib.get_stream.restype = ctypes.c_void_p
+        stream = self.lib.get_stream(idx, self.global_context_info)
+        print(f"stream is {stream}")
+        return stream
+
+
 class ComputeKernel:
     def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
         print(f"At compute kernel, with idx {idx}")

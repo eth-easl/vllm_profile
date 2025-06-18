@@ -15,17 +15,14 @@ using namespace std;
         }                                                                                         \
     } while (0)
 
-// #define CUDA_DRV(call)                                                  \
-//     do {                                                                \
-//         CUresult _status = (call);                                      \
-//         if ( CUDA_SUCCESS != _status) {                                 \
-//             fprintf(stderr, "CUDA error in file '%s' at line %i: %i\n", \
-//                     __FILE__, __LINE__, _status);                       \
-//             return _status;                                             \
-//         } else {                                                        \
-//             printf("CUDA Driver call at %s:%d succeeded.\n", __FILE__, __LINE__); \
-//         }                                                               \
-//     } while (0)
+#define CUDA_DRV(call)                                                  \
+    do {                                                                \
+        CUresult _status = (call);                                      \
+        if ( CUDA_SUCCESS != _status) {                                 \
+            printf("Failed: Cuda error %s:%d '%d'\n", __FILE__, __LINE__, _status); \
+            exit(1);                                           \
+        }                                                             \
+    } while (0)
 
 __device__ uint get_smid(void) {
 
@@ -126,36 +123,41 @@ void initialize_green_contexts(GlobalContextInfo* ginfo)
     cuDeviceGetDevResource((CUdevice)0, &(ginfo->input), CU_DEV_RESOURCE_TYPE_SM);
     printf("Total number of SMs: %u\n", ginfo->input.sm.smCount);
 
-    cuDevSmResourceSplitByCount(
+    CUDA_DRV(cuDevSmResourceSplitByCount(
             &(ginfo->resources[0]),   // first group
             &nbGroups,
             &(ginfo->input),
             &(ginfo->resources[1]),   // remainder
             0,
             minCount
-    );
+    ));
     printf("Resources split.\n");
     for (int i=0; i<2; i++) {
         printf("%d: %d SMs\n", i, (ginfo->resources[i]).sm.smCount);
     }
 
     printf("Generating descriptors\n");
-    cuDevResourceGenerateDesc(&(ginfo->desc[0]), &(ginfo->resources[0]), 1); // TODO: is 1 correct here?
-    cuDevResourceGenerateDesc(&(ginfo->desc[1]), &(ginfo->resources[1]), 1);
+    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[0]), &(ginfo->resources[0]), 1)); // TODO: is 1 correct here?
+    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[1]), &(ginfo->resources[1]), 1));
 
     printf("Creating green contexts...\n");
-    cuGreenCtxCreate(&(ginfo->gctx[0]), ginfo->desc[0], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM);
+    CUDA_DRV(cuGreenCtxCreate(&(ginfo->gctx[0]), ginfo->desc[0], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM));
     printf("Green context A created.\n");
 
-    cuGreenCtxCreate(&(ginfo->gctx[1]), ginfo->desc[1], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM);
+    CUDA_DRV(cuGreenCtxCreate(&(ginfo->gctx[1]), ginfo->desc[1], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM));
     printf("Green context B created.\n");
 
     printf("Creating and associating streams to the green context\n");
-    cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0); // TODO: check 0 here
-    cuGreenCtxStreamCreate(&(ginfo->streams[1]), ginfo->gctx[1], CU_STREAM_NON_BLOCKING, 0);
+    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0)); // TODO: check 0 here
+    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[1]), ginfo->gctx[1], CU_STREAM_NON_BLOCKING, 0));
     printf("Streams successfully created and associated\n");
 
 
+}
+
+extern "C" void* get_stream(int idx, GlobalContextInfo* info)
+{
+    return info->streams[idx];
 }
 
 extern "C" GlobalContextInfo* init(bool use_gcontext)

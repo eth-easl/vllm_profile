@@ -1,6 +1,6 @@
 #!/bin/bash
 
-NSYS_FILE="output_comp_mps_50_nobarriers"
+NSYS_FILE="output_softmax_gcontexts"
 INTER_FILE="inter_sm/comp_kernel_config.json"
 
 # echo "------------------------------------"
@@ -16,13 +16,13 @@ INTER_FILE="inter_sm/comp_kernel_config.json"
 #     echo "MPS control daemon shut down."
 # }
 
-# nsys profile \
-#     -w true \
-#     --trace cuda \
-#     --trace-fork-before-exec=true \
-#     --cuda-graph-trace node \
-#     --force-overwrite true \
-#     -o "$NSYS_FILE".nsys-rep \
-python3 inter_sm/mps_test_softmax.py \
+nsys profile \
+    -w true \
+    --trace cuda \
+    --trace-fork-before-exec=true \
+    --cuda-graph-trace node \
+    --force-overwrite true \
+    -o "$NSYS_FILE".nsys-rep \
+    python3 inter_sm/test_softmax.py \
     --interference_config_json $INTER_FILE \
-    --inter_tb 132
+    --inter_tb 64
