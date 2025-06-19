@@ -147,6 +147,11 @@ void initialize_green_contexts(GlobalContextInfo* ginfo)
     CUDA_DRV(cuGreenCtxCreate(&(ginfo->gctx[1]), ginfo->desc[1], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM));
     printf("Green context B created.\n");
 
+    CUcontext main_ctx;
+    CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, ginfo->gctx[0]));
+    CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    printf("Set 0 ok.\n");
+
     printf("Creating and associating streams to the green context\n");
     CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0)); // TODO: check 0 here
     CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[1]), ginfo->gctx[1], CU_STREAM_NON_BLOCKING, 0));
@@ -205,6 +210,11 @@ extern "C" CopyKernelData* init_copy_memory(int num_elems, GlobalContextInfo* in
 extern "C" ComputeKernelData* init_compute_memory(int num_elems, GlobalContextInfo* info, int idx)
 {
     float *a, *b, *d_a, *d_b, *d_c;
+    CUcontext main_ctx;
+    CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, info->gctx[idx]));
+    CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    printf("Set %d main context ok.\n", idx);
+
     cudaStream_t stream = info->streams[idx];
 
     printf("num_elems is %d\n", num_elems);
@@ -256,6 +266,9 @@ extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_t
     cudaEventRecord(start, ckd->stream);
     fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs, sm_d);
     cudaEventRecord(stop, ckd->stream);
+
+    // CUDACHECK(cudaStreamSynchronize(ckd->stream));
+    // printf("AFTER RUNNING\n");
 
     // CUDACHECK(cudaDeviceSynchronize()); // seperate process
     // float milliseconds = 0;

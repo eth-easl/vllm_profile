@@ -57,10 +57,6 @@ def run_inference(args, barrier):
         inter_decode=args.inter_decode,
     )
     print("Model initialization completed")
-
-    start = torch.cuda.Event(enable_timing=True)
-    end = torch.cuda.Event(enable_timing=True)
-
     profile_external_loop = (args.profile in ["full", "prefill"])
     print(f"profile_external_loop is {profile_external_loop}, PID is {os.getpid()}")
 
@@ -81,40 +77,11 @@ def run_inference(args, barrier):
         dummy_prompts: list[PromptType] = [{
             "prompt_token_ids": batch
         } for batch in dummy_prompt_token_ids.tolist()]
-        start.record()
         output = llm.generate(dummy_prompts, sampling_params=sampling_params, use_tqdm=False)
-        end.record()
-        torch.cuda.synchronize()
-        print(f"================ Batch {i} took {start.elapsed_time(end)} ms")
+        print(f"================ Batch {i} done!")
 
     if profile_external_loop:
         torch.cuda.cudart().cudaProfilerStop()
-
-
-def run_inter(args, barrier):
-    os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(100-args.mps)
-    with open(args.interference_config_json, 'r') as f:
-        inter_config_dict = json.load(f)
-    init_args=inter_config_dict["init_args"]
-    init_args["device"] = torch.device('cuda')
-    run_args=inter_config_dict["run_args"]
-    run_args["num_tb"] = args.inter_tb
-
-    # only set num_floats if >0
-    if args.inter_num_floats > 0:
-        run_args["num_floats"] = args.inter_num_floats
-        init_args["num_floats"] = args.inter_num_floats
-
-    # TODO
-    interference_class=kernel_name_dict[inter_config_dict["kernel_name"]]
-    inter_kernel = interference_class(**init_args)
-    inter_kernel.run(**run_args)
-
-    barrier.wait()
-
-    print(f"Start kernel, run_args is {run_args}")
-    inter_kernel.run(**run_args)
-    print(f"Exiting....")
 
 
 if __name__ == "__main__":
@@ -124,8 +91,6 @@ if __name__ == "__main__":
     parser.add_argument("--prompt_size", type=int, default=1000, help="Number of tokens in the prompt")
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size used for serving")
     parser.add_argument("--num_warmup", type=int, default=2, help="Number of warmup steps")
-    parser.add_argument("--mps", type=int, default=100, help="MPS percentage for LLM")
-
     # profiling
     parser.add_argument("--profile", default=None, type=str, help="What to profile (can choose between full, prefill, decode)")
 
@@ -143,20 +108,3 @@ if __name__ == "__main__":
     mp.set_start_method('spawn')
 
     run_inference(user_args, None)
-
-    # do_interference = False
-    # if user_args.interference_config_json and user_args.inter_tb > 0:
-    #     do_interference = True
-
-    # barrier = mp.Barrier(2) if do_interference else None
-
-    # llm = mp.Process(target=run_inference, args=(user_args, barrier))
-    # llm.start()
-
-    # if do_interference:
-    #     interf = mp.Process(target=run_inter, args=(user_args, barrier))
-    #     interf.start()
-
-    # llm.join()
-    # if do_interference:
-    #     interf.join()

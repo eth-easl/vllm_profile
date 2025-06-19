@@ -51,6 +51,7 @@ from vllm.v1.worker.lora_model_runner_mixin import LoRAModelRunnerMixin
 from .utils import (gather_mm_placeholders, sanity_check_mm_encoder_outputs,
                     scatter_mm_placeholders)
 from vllm.interference.inter_funcs import GlobalData
+import threading
 
 
 import os
@@ -64,6 +65,24 @@ else:
 
 logger = init_logger(__name__)
 
+
+def inter_thread(inter_config, data, barrier, idx):
+    init_args = inter_config.init_args
+    init_args.pop("use_gcontexts")
+    run_args = inter_config.run_args
+    init_args["global_data"] = data
+    init_args["idx"] = 1
+    inter_class = inter_config.interference_class(**init_args)
+
+    inter_class.run(**run_args)
+    torch.cuda.synchronize()
+
+    barrier.wait()
+    for i in range(30):
+        print(f"----------- Launch new kernel, with index {i}")
+        barrier.wait()
+        inter_class.run(**run_args)
+    print(f"------------ Exiting!")
 
 class GPUModelRunner(LoRAModelRunnerMixin):
 
@@ -110,6 +129,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         # Interference stream
         self.inter_config = self.vllm_config.inter_config
+        self.barrier = None
+        self.inter_thread = None
         if self.inter_config:
             init_args = self.inter_config.init_args
             self.data = GlobalData(
@@ -120,14 +141,14 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             self.new_stream = torch.cuda.get_stream_from_external(self.data.get_stream_ptr(0))
 
             # this is for interference
-            init_args.pop("use_gcontexts")
-            self.run_args = self.inter_config.run_args
-            init_args["global_data"] = self.data
-            init_args["idx"] = 1
-            self.inter_class = self.inter_config.interference_class(**init_args)
+            if self.inter_config.inter_decode:
+                self.barrier = threading.Barrier(2)
+                self.inter_thread = threading.Thread(target=inter_thread, args=(self.inter_config,self.data,self.barrier,1,))
+                self.inter_thread.start()
         else:
             self.new_stream = torch.cuda.Stream(device=self.device)
 
+        torch.cuda.set_stream(self.new_stream)
         # NOTE(woosuk): sliding_window is None for models with interleaved
         # attention. Use interleaved_sliding_window instead.
         self.sliding_window = model_config.get_sliding_window()
@@ -229,7 +250,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             vocab_size=model_config.get_vocab_size(),
         )
 
-        self.use_cuda_graph = (self.vllm_config.compilation_config.level
+        self.use_cuda_graph =  (self.vllm_config.compilation_config.level
                                == CompilationLevel.PIECEWISE
                                and not self.model_config.enforce_eager)
         # TODO(woosuk): Provide an option to tune the max cudagraph batch size.
@@ -1179,12 +1200,13 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 or
                 ((self.times_called > 0) and self.inter_config.inter_decode)
             ):
-                self.inter_class.run(**(self.run_args))
-
+                #self.inter_class.run(**(self.run_args))
+                print(f"********* Before barrier")
+                self.barrier.wait()
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.
-        with torch.cuda.stream(self.new_stream):
+        if True:
             self.start_event.record()
 
             with set_forward_context(attn_metadata,
