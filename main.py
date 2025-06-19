@@ -47,7 +47,7 @@ def run_inference(args):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.98,
+        gpu_memory_utilization=0.9,
         profile_prefill=(args.profile=="prefill") and (not args.v0),
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
