@@ -50,6 +50,8 @@ from vllm.v1.worker.lora_model_runner_mixin import LoRAModelRunnerMixin
 
 from .utils import (gather_mm_placeholders, sanity_check_mm_encoder_outputs,
                     scatter_mm_placeholders)
+from vllm.interference.inter_funcs import GlobalData
+
 
 import os
 
@@ -109,12 +111,22 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         # Interference stream
         self.inter_config = self.vllm_config.inter_config
         if self.inter_config:
-            self.run_args = self.inter_config.run_args
             init_args = self.inter_config.init_args
-            init_args.update({"device": self.device})
-            # self.inter_stream = torch.cuda.Stream(self.device)
-            # self.run_args.update({"stream": self.inter_stream})
+            self.data = GlobalData(
+                init_args["shared_lib"],
+                init_args["use_gcontexts"],
+            )
+            # this will be for vllm
+            self.new_stream = torch.cuda.get_stream_from_external(self.data.get_stream_ptr(0))
+
+            # this is for interference
+            init_args.pop("use_gcontexts")
+            self.run_args = self.inter_config.run_args
+            init_args["global_data"] = self.data
+            init_args["idx"] = 1
             self.inter_class = self.inter_config.interference_class(**init_args)
+        else:
+            self.new_stream = torch.cuda.Stream(device=self.device)
 
         # NOTE(woosuk): sliding_window is None for models with interleaved
         # attention. Use interleaved_sliding_window instead.
@@ -1068,8 +1080,6 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
 
-        self.start_event.record()
-
         if (self.profile_prefill or self.profile_full) and (self.times_called == self.profile_step_start):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
@@ -1174,211 +1184,214 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.
-        with set_forward_context(attn_metadata,
-                                 self.vllm_config,
-                                 num_tokens=num_input_tokens):
-            output = self.model(
-                input_ids=input_ids,
-                positions=positions,
-                intermediate_tensors=intermediate_tensors,
-                inputs_embeds=inputs_embeds,
-            )
+        with torch.cuda.stream(self.new_stream):
+            self.start_event.record()
 
-        if self.use_aux_hidden_state_outputs:
-            hidden_states, aux_hidden_states = output
-        else:
-            hidden_states = output
+            with set_forward_context(attn_metadata,
+                                    self.vllm_config,
+                                    num_tokens=num_input_tokens):
+                output = self.model(
+                    input_ids=input_ids,
+                    positions=positions,
+                    intermediate_tensors=intermediate_tensors,
+                    inputs_embeds=inputs_embeds,
+                )
 
-        if not get_pp_group().is_last_rank:
-            # For mid-pipeline stages, return the hidden states.
-            return hidden_states
-
-        sample_hidden_states = hidden_states[logits_indices]
-        logits = self.model.compute_logits(sample_hidden_states, None)
-
-        # Apply structured output bitmasks if present
-        if scheduler_output.grammar_bitmask is not None:
-            self.apply_grammar_bitmask(scheduler_output, logits)
-
-        # Sample the next token and get logprobs if needed.
-        sampling_metadata = self.input_batch.sampling_metadata
-        if spec_decode_metadata is None:
-            sampler_output = self.sampler(
-                logits=logits,
-                sampling_metadata=sampling_metadata,
-            )
-        else:
-            # When indexing with a tensor (bonus_logits_indices), PyTorch
-            # creates a new tensor with separate storage from the original
-            # logits tensor. This means any in-place operations on bonus_logits
-            # won't affect the original logits tensor.
-            bonus_logits = logits[spec_decode_metadata.bonus_logits_indices]
-            sampler_output = self.sampler(
-                logits=bonus_logits,
-                sampling_metadata=sampling_metadata,
-            )
-            bonus_token_ids = sampler_output.sampled_token_ids
-
-            # Just like `bonus_logits`, `target_logits` is a new tensor with
-            # separate storage from the original `logits` tensor. Therefore,
-            # it is safe to update `target_logits` in place.
-            target_logits = logits[spec_decode_metadata.target_logits_indices]
-            output_token_ids = self.rejection_sampler(
-                spec_decode_metadata,
-                None,  # draft_probs
-                target_logits,
-                bonus_token_ids,
-                sampling_metadata,
-            )
-            sampler_output.sampled_token_ids = output_token_ids
-
-        # TODO(woosuk): The following loop can be slow since it iterates over
-        # the requests one by one. Optimize.
-        discard_sampled_tokens_req_indices = []
-        for i, req_id in enumerate(self.input_batch.req_ids):
-            req_state = self.requests[req_id]
-            seq_len = (req_state.num_computed_tokens +
-                       scheduler_output.num_scheduled_tokens[req_id])
-            if seq_len < req_state.num_tokens:
-                # Ignore the sampled token for partial prefills.
-                # Rewind the generator state as if the token was not sampled.
-                # This relies on cuda-specific torch-internal impl details
-                generator = self.input_batch.generators.get(i)
-                if generator is not None:
-                    generator.set_offset(generator.get_offset() - 4)
-                # Record the index of the request that should not be sampled,
-                # so that we could clear the sampled tokens before returning.
-                discard_sampled_tokens_req_indices.append(i)
-
-        # NOTE: GPU -> CPU Sync happens here.
-        # Move as many CPU operations as possible before this sync point.
-        logprobs_tensors = sampler_output.logprobs_tensors
-        logprobs_lists = logprobs_tensors.tolists() \
-            if logprobs_tensors is not None else None
-
-        # Compute prompt logprobs if needed.
-        prompt_logprobs_dict = self._get_prompt_logprobs_dict(
-            hidden_states[:num_scheduled_tokens],
-            scheduler_output,
-        )
-
-        # Get the valid generated tokens.
-        sampled_token_ids = sampler_output.sampled_token_ids
-        max_gen_len = sampled_token_ids.shape[-1]
-        if max_gen_len == 1:
-            # No spec decode tokens.
-            valid_sampled_token_ids = sampled_token_ids.tolist()
-        else:
-            # Includes spec decode tokens.
-            valid_sampled_token_ids = self.rejection_sampler.parse_output(
-                sampled_token_ids,
-                self.input_batch.vocab_size,
-            )
-        # Mask out the sampled tokens that should not be sampled.
-        for i in discard_sampled_tokens_req_indices:
-            valid_sampled_token_ids[i].clear()
-
-        if not self.use_spec_decode:
-            # Speculative decoding is not enabled.
-            spec_token_ids = None
-        elif self.speculative_config.method == "ngram":
-            assert isinstance(self.drafter, NgramProposer)
-            spec_token_ids = self.generate_draft_token_ids(
-                valid_sampled_token_ids, sampling_metadata)
-        elif self.speculative_config.use_eagle():
-            assert isinstance(self.drafter, EagleProposer)
-            # TODO(woosuk): Refactor the loop.
-            next_token_ids: list[int] = []
-            for i, token_ids in enumerate(valid_sampled_token_ids):
-                if token_ids:
-                    # Common case.
-                    next_token_id = token_ids[-1]
-                else:
-                    # Partial prefill (rare case).
-                    # Get the next token id from the request state.
-                    req_id = self.input_batch.req_ids[i]
-                    req_state = self.requests[req_id]
-                    seq_len = (req_state.num_computed_tokens +
-                               scheduler_output.num_scheduled_tokens[req_id])
-                    next_token_id = req_state.get_token_id(seq_len)
-                next_token_ids.append(next_token_id)
-            next_token_ids = torch.tensor(next_token_ids,
-                                          dtype=torch.int32,
-                                          device=self.device)
-            eagle_attn_metadata = attn_metadata[self.drafter.attn_layer_name]
-
-            if spec_decode_metadata is None:
-                # input_ids can be None for multimodal models.
-                target_token_ids = self.input_ids[:num_scheduled_tokens]
-                target_positions = positions[:num_scheduled_tokens]
-                if self.use_aux_hidden_state_outputs:
-                    target_hidden_states = torch.cat(
-                        [h[:num_scheduled_tokens] for h in aux_hidden_states],
-                        dim=-1)
-                else:
-                    target_hidden_states = hidden_states[:num_scheduled_tokens]
-                target_slot_mapping = eagle_attn_metadata.slot_mapping
-                cu_num_tokens = eagle_attn_metadata.query_start_loc
+            if self.use_aux_hidden_state_outputs:
+                hidden_states, aux_hidden_states = output
             else:
-                # TODO(woosuk): Refactor this.
-                num_draft_tokens = spec_decode_metadata.num_draft_tokens
-                num_rejected_tokens = [
-                    n + 1 - len(valid_sampled_token_ids[i]) if n > 0 else 0
-                    for i, n in enumerate(num_draft_tokens)
-                ]
-                num_rejected_tokens = torch.tensor(
-                    num_rejected_tokens,
-                    dtype=torch.int32,
-                    device=self.device,
-                )
-                cu_num_tokens, token_indices = self.drafter.prepare_inputs(
-                    eagle_attn_metadata.query_start_loc,
-                    num_rejected_tokens,
-                )
-                target_token_ids = self.input_ids[token_indices]
-                target_positions = positions[token_indices]
-                if self.use_aux_hidden_state_outputs:
-                    target_hidden_states = torch.cat(
-                        [h[token_indices] for h in aux_hidden_states], dim=-1)
-                else:
-                    target_hidden_states = hidden_states[token_indices]
-                target_slot_mapping = eagle_attn_metadata.slot_mapping[
-                    token_indices]
+                hidden_states = output
 
-            draft_token_ids = self.drafter.propose(
-                target_token_ids=target_token_ids,
-                target_positions=target_positions,
-                target_hidden_states=target_hidden_states,
-                target_slot_mapping=target_slot_mapping,
-                next_token_ids=next_token_ids,
-                cu_num_tokens=cu_num_tokens,
-                block_table=eagle_attn_metadata.block_table,
-                sampling_metadata=sampling_metadata,
+            if not get_pp_group().is_last_rank:
+                # For mid-pipeline stages, return the hidden states.
+                return hidden_states
+
+            sample_hidden_states = hidden_states[logits_indices]
+            logits = self.model.compute_logits(sample_hidden_states, None)
+
+            # Apply structured output bitmasks if present
+            if scheduler_output.grammar_bitmask is not None:
+                self.apply_grammar_bitmask(scheduler_output, logits)
+
+            # Sample the next token and get logprobs if needed.
+            sampling_metadata = self.input_batch.sampling_metadata
+            if spec_decode_metadata is None:
+                sampler_output = self.sampler(
+                    logits=logits,
+                    sampling_metadata=sampling_metadata,
+                )
+            else:
+                # When indexing with a tensor (bonus_logits_indices), PyTorch
+                # creates a new tensor with separate storage from the original
+                # logits tensor. This means any in-place operations on bonus_logits
+                # won't affect the original logits tensor.
+                bonus_logits = logits[spec_decode_metadata.bonus_logits_indices]
+                sampler_output = self.sampler(
+                    logits=bonus_logits,
+                    sampling_metadata=sampling_metadata,
+                )
+                bonus_token_ids = sampler_output.sampled_token_ids
+
+                # Just like `bonus_logits`, `target_logits` is a new tensor with
+                # separate storage from the original `logits` tensor. Therefore,
+                # it is safe to update `target_logits` in place.
+                target_logits = logits[spec_decode_metadata.target_logits_indices]
+                output_token_ids = self.rejection_sampler(
+                    spec_decode_metadata,
+                    None,  # draft_probs
+                    target_logits,
+                    bonus_token_ids,
+                    sampling_metadata,
+                )
+                sampler_output.sampled_token_ids = output_token_ids
+
+            # TODO(woosuk): The following loop can be slow since it iterates over
+            # the requests one by one. Optimize.
+            discard_sampled_tokens_req_indices = []
+            for i, req_id in enumerate(self.input_batch.req_ids):
+                req_state = self.requests[req_id]
+                seq_len = (req_state.num_computed_tokens +
+                        scheduler_output.num_scheduled_tokens[req_id])
+                if seq_len < req_state.num_tokens:
+                    # Ignore the sampled token for partial prefills.
+                    # Rewind the generator state as if the token was not sampled.
+                    # This relies on cuda-specific torch-internal impl details
+                    generator = self.input_batch.generators.get(i)
+                    if generator is not None:
+                        generator.set_offset(generator.get_offset() - 4)
+                    # Record the index of the request that should not be sampled,
+                    # so that we could clear the sampled tokens before returning.
+                    discard_sampled_tokens_req_indices.append(i)
+
+            # NOTE: GPU -> CPU Sync happens here.
+            # Move as many CPU operations as possible before this sync point.
+            logprobs_tensors = sampler_output.logprobs_tensors
+            logprobs_lists = logprobs_tensors.tolists() \
+                if logprobs_tensors is not None else None
+
+            # Compute prompt logprobs if needed.
+            prompt_logprobs_dict = self._get_prompt_logprobs_dict(
+                hidden_states[:num_scheduled_tokens],
+                scheduler_output,
             )
-            spec_token_ids = draft_token_ids.tolist()
 
-        # Clear KVConnector state after all KVs are generated.
-        if has_kv_transfer_group():
-            get_kv_transfer_group().clear_connector_metadata()
+            # Get the valid generated tokens.
+            sampled_token_ids = sampler_output.sampled_token_ids
+            max_gen_len = sampled_token_ids.shape[-1]
+            if max_gen_len == 1:
+                # No spec decode tokens.
+                valid_sampled_token_ids = sampled_token_ids.tolist()
+            else:
+                # Includes spec decode tokens.
+                valid_sampled_token_ids = self.rejection_sampler.parse_output(
+                    sampled_token_ids,
+                    self.input_batch.vocab_size,
+                )
+            # Mask out the sampled tokens that should not be sampled.
+            for i in discard_sampled_tokens_req_indices:
+                valid_sampled_token_ids[i].clear()
 
-        if self.profile_prefill and (self.times_called == self.profile_step_start):
-            print(f"================= Stop profiling")
-            torch.cuda.cudart().cudaProfilerStop()
+            if not self.use_spec_decode:
+                # Speculative decoding is not enabled.
+                spec_token_ids = None
+            elif self.speculative_config.method == "ngram":
+                assert isinstance(self.drafter, NgramProposer)
+                spec_token_ids = self.generate_draft_token_ids(
+                    valid_sampled_token_ids, sampling_metadata)
+            elif self.speculative_config.use_eagle():
+                assert isinstance(self.drafter, EagleProposer)
+                # TODO(woosuk): Refactor the loop.
+                next_token_ids: list[int] = []
+                for i, token_ids in enumerate(valid_sampled_token_ids):
+                    if token_ids:
+                        # Common case.
+                        next_token_id = token_ids[-1]
+                    else:
+                        # Partial prefill (rare case).
+                        # Get the next token id from the request state.
+                        req_id = self.input_batch.req_ids[i]
+                        req_state = self.requests[req_id]
+                        seq_len = (req_state.num_computed_tokens +
+                                scheduler_output.num_scheduled_tokens[req_id])
+                        next_token_id = req_state.get_token_id(seq_len)
+                    next_token_ids.append(next_token_id)
+                next_token_ids = torch.tensor(next_token_ids,
+                                            dtype=torch.int32,
+                                            device=self.device)
+                eagle_attn_metadata = attn_metadata[self.drafter.attn_layer_name]
 
-        self.end_event.record()
-        torch.cuda.synchronize()
-        print(f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
+                if spec_decode_metadata is None:
+                    # input_ids can be None for multimodal models.
+                    target_token_ids = self.input_ids[:num_scheduled_tokens]
+                    target_positions = positions[:num_scheduled_tokens]
+                    if self.use_aux_hidden_state_outputs:
+                        target_hidden_states = torch.cat(
+                            [h[:num_scheduled_tokens] for h in aux_hidden_states],
+                            dim=-1)
+                    else:
+                        target_hidden_states = hidden_states[:num_scheduled_tokens]
+                    target_slot_mapping = eagle_attn_metadata.slot_mapping
+                    cu_num_tokens = eagle_attn_metadata.query_start_loc
+                else:
+                    # TODO(woosuk): Refactor this.
+                    num_draft_tokens = spec_decode_metadata.num_draft_tokens
+                    num_rejected_tokens = [
+                        n + 1 - len(valid_sampled_token_ids[i]) if n > 0 else 0
+                        for i, n in enumerate(num_draft_tokens)
+                    ]
+                    num_rejected_tokens = torch.tensor(
+                        num_rejected_tokens,
+                        dtype=torch.int32,
+                        device=self.device,
+                    )
+                    cu_num_tokens, token_indices = self.drafter.prepare_inputs(
+                        eagle_attn_metadata.query_start_loc,
+                        num_rejected_tokens,
+                    )
+                    target_token_ids = self.input_ids[token_indices]
+                    target_positions = positions[token_indices]
+                    if self.use_aux_hidden_state_outputs:
+                        target_hidden_states = torch.cat(
+                            [h[token_indices] for h in aux_hidden_states], dim=-1)
+                    else:
+                        target_hidden_states = hidden_states[token_indices]
+                    target_slot_mapping = eagle_attn_metadata.slot_mapping[
+                        token_indices]
 
-        self.times_called += 1
+                draft_token_ids = self.drafter.propose(
+                    target_token_ids=target_token_ids,
+                    target_positions=target_positions,
+                    target_hidden_states=target_hidden_states,
+                    target_slot_mapping=target_slot_mapping,
+                    next_token_ids=next_token_ids,
+                    cu_num_tokens=cu_num_tokens,
+                    block_table=eagle_attn_metadata.block_table,
+                    sampling_metadata=sampling_metadata,
+                )
+                spec_token_ids = draft_token_ids.tolist()
 
-        return ModelRunnerOutput(
-            req_ids=self.input_batch.req_ids,
-            req_id_to_index=self.input_batch.req_id_to_index,
-            sampled_token_ids=valid_sampled_token_ids,
-            spec_token_ids=spec_token_ids,
-            logprobs=logprobs_lists,
-            prompt_logprobs_dict=prompt_logprobs_dict,
-        )
+            # Clear KVConnector state after all KVs are generated.
+            if has_kv_transfer_group():
+                get_kv_transfer_group().clear_connector_metadata()
+
+            if self.profile_prefill and (self.times_called == self.profile_step_start):
+                print(f"================= Stop profiling")
+                torch.cuda.cudart().cudaProfilerStop()
+
+            self.end_event.record()
+            self.new_stream.synchronize()
+            print(f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
+
+            self.times_called += 1
+
+            return ModelRunnerOutput(
+                req_ids=self.input_batch.req_ids,
+                req_id_to_index=self.input_batch.req_id_to_index,
+                sampled_token_ids=valid_sampled_token_ids,
+                spec_token_ids=spec_token_ids,
+                logprobs=logprobs_lists,
+                prompt_logprobs_dict=prompt_logprobs_dict,
+            )
 
     def generate_draft_token_ids(
         self,

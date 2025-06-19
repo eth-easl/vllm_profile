@@ -19,13 +19,13 @@ from vllm.interference.inter_funcs import CopyKernel, ComputeKernel, kernel_name
 
 
 model_names = {
-    "llama": "meta-llama/Llama-3.1-8B",
+    "llama": "/scratch/fstrati/models/hub/models--meta-llama--Llama-3.1-8B/snapshots/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/", #"meta-llama/Llama-3.1-8B",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
     "gemma-9b": "gogole/gemma-2-9b-it",
     "gemma-4b": "google/gemma-3-4b-it",
     "gemma-12b": "google/gemma-3-12b-it",
-    "opt-1.3b": "facebook/opt-1.3b"
+    "opt-125m": "facebook/opt-125m"
 }
 
 def check_args(args):
@@ -40,8 +40,6 @@ def run_inference(args, barrier):
         seed=42,
         #max_num_batched_tokens=args.batch_size*(args.prompt_size + args.num_tokens),
     )
-    os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(args.mps)
-
     assert args.model in model_names, f"Unknown model {args.model}"
     llm = LLM(
         model=model_names[args.model],
@@ -142,22 +140,23 @@ if __name__ == "__main__":
 
     user_args = parser.parse_args()
     check_args(user_args)
-
     mp.set_start_method('spawn')
 
-    do_interference = False
-    if user_args.interference_config_json and user_args.inter_tb > 0:
-        do_interference = True
+    run_inference(user_args, None)
 
-    barrier = mp.Barrier(2) if do_interference else None
+    # do_interference = False
+    # if user_args.interference_config_json and user_args.inter_tb > 0:
+    #     do_interference = True
 
-    llm = mp.Process(target=run_inference, args=(user_args, barrier))
-    llm.start()
+    # barrier = mp.Barrier(2) if do_interference else None
 
-    if do_interference:
-        interf = mp.Process(target=run_inter, args=(user_args, barrier))
-        interf.start()
+    # llm = mp.Process(target=run_inference, args=(user_args, barrier))
+    # llm.start()
 
-    llm.join()
-    if do_interference:
-        interf.join()
+    # if do_interference:
+    #     interf = mp.Process(target=run_inter, args=(user_args, barrier))
+    #     interf.start()
+
+    # llm.join()
+    # if do_interference:
+    #     interf.join()
