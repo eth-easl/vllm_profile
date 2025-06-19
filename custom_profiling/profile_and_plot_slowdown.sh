@@ -11,9 +11,9 @@ INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/compute_confi
 # INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/sleep_config.json
 # INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/copy_config.json
 
-for MODEL in qwen llama gemma-1b; do
+for MODEL in gemma-1b; do
     for BATCH_SIZE in 1 4; do
-        for PROMPT_SIZE in 100 1000; do
+        for PROMPT_SIZE in 1000; do
 
             # run NCU profile which is independent of interference kernel
             OUTPUT_DIR=output/"$GPU"/"$MODEL"/bs_"$BATCH_SIZE"/ps_"$PROMPT_SIZE"
