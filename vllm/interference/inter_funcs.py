@@ -44,9 +44,15 @@ class GlobalData:
         ]
         self.lib.get_stream.restype = ctypes.c_void_p
         stream = self.lib.get_stream(idx, self.global_context_info)
-        print(f"stream is {stream}")
         return stream
 
+    def sync_stream(self, idx):
+        self.lib.sync_stream.argtypes = [
+            ctypes.c_int,
+            ctypes.POINTER(GlobalContextInfo),
+        ]
+        self.lib.sync_stream.restype = None
+        self.lib.sync_stream(idx, self.global_context_info)
 
 class ComputeKernel:
     def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):

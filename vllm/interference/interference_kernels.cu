@@ -34,7 +34,7 @@ __device__ uint get_smid(void) {
 
 }
 
-__global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs, int *sm)
+__global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
 {
     float op1 = a[threadIdx.x];
     float op2 = b[threadIdx.x];
@@ -42,9 +42,6 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs, 
     float op4 = 1.0f;
     float op5 = 1.0f;
     float op6 = 1.0f;
-
-    if (threadIdx.x==0)
-      sm[blockIdx.x]=get_smid();
 
     for (long long i = 0; i < num_itrs; i++)
     {
@@ -165,6 +162,11 @@ extern "C" void* get_stream(int idx, GlobalContextInfo* info)
     return info->streams[idx];
 }
 
+extern "C" void sync_stream(int idx, GlobalContextInfo* info)
+{
+    CUDACHECK(cudaStreamSynchronize(info->streams[idx]));
+}
+
 extern "C" GlobalContextInfo* init(bool use_gcontext)
 {
     GlobalContextInfo* ginfo = (GlobalContextInfo*)malloc(sizeof(GlobalContextInfo));
@@ -181,6 +183,10 @@ extern "C" GlobalContextInfo* init(bool use_gcontext)
 extern "C" CopyKernelData* init_copy_memory(int num_elems, GlobalContextInfo* info, int idx)
 {
     cudaStream_t stream = info->streams[idx];
+    CUcontext main_ctx;
+    CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, info->gctx[idx]));
+    CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    printf("Set %d main context ok.\n", idx);
     float *in, *d_in, *d_out;
 
     size_t size_bytes = num_elems * sizeof(float);
@@ -254,30 +260,9 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems, GlobalContextIn
 
 extern "C" void run_compute_kernel(ComputeKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_itrs)
 {
-    int *sm, *sm_d;
-    sm = (int *) malloc(num_tb*sizeof(*sm));
-    cudaMalloc((void**)&sm_d,num_tb*sizeof(*sm_d));
-    printf("BEFORE RUNNING\n");
-
-    cudaEvent_t start, stop;
-    cudaEventCreate(&start);
-    cudaEventCreate(&stop);
-
-    cudaEventRecord(start, ckd->stream);
-    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs, sm_d);
-    cudaEventRecord(stop, ckd->stream);
-
-    // CUDACHECK(cudaStreamSynchronize(ckd->stream));
-    // printf("AFTER RUNNING\n");
-
-    // CUDACHECK(cudaDeviceSynchronize()); // seperate process
-    // float milliseconds = 0;
-    // cudaEventElapsedTime(&milliseconds, start, stop);
-
-    // printf("AFTER RUNNING, kernel took %f ms\n", milliseconds);
-    // // cudaMemcpy(sm, sm_d, num_tb*sizeof(int), cudaMemcpyDeviceToHost);
-    // for (int i=0;i<num_tb;i++)
-    //   printf("[PID] %d %d\n",i,sm[i]);
+    printf("BEFORE RUNNING!\n");
+    CUDACHECK(cudaFuncSetAttribute(fma_fp32_ilp4, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
+    fma_fp32_ilp4<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_a, ckd->d_b, ckd->d_c, num_itrs);
 
 }
 

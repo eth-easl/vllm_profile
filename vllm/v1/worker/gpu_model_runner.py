@@ -78,10 +78,11 @@ def inter_thread(inter_config, data, barrier, idx):
     torch.cuda.synchronize()
 
     barrier.wait()
-    for i in range(30):
-        print(f"----------- Launch new kernel, with index {i}")
+    for i in range(inter_config.num_requests):
         barrier.wait()
+        print(f"----------- Launch new kernel, with index {i}")
         inter_class.run(**run_args)
+    torch.cuda.synchronize()
     print(f"------------ Exiting!")
 
 class GPUModelRunner(LoRAModelRunnerMixin):
@@ -131,6 +132,10 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.inter_config = self.vllm_config.inter_config
         self.barrier = None
         self.inter_thread = None
+        self.inter_started = False
+        self.start_at_next = False
+
+
         if self.inter_config:
             init_args = self.inter_config.init_args
             self.data = GlobalData(
@@ -145,6 +150,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 self.barrier = threading.Barrier(2)
                 self.inter_thread = threading.Thread(target=inter_thread, args=(self.inter_config,self.data,self.barrier,1,))
                 self.inter_thread.start()
+                self.barrier.wait()
         else:
             self.new_stream = torch.cuda.Stream(device=self.device)
 
@@ -1120,6 +1126,12 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 #print(f"============ END OF BENCHMARK")
                 torch.cuda.cudart().cudaProfilerStop()
             self.times_called += 1
+            if self.inter_config:
+                # wait for the interference stream to finish
+                self.data.sync_stream(1)
+            self.inter_started = False
+            self.start_at_next = False
+
             return EMPTY_MODEL_RUNNER_OUTPUT
 
         # Prepare the decoder inputs.
@@ -1198,11 +1210,18 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             if (
                 ((self.times_called == 0) and self.inter_config.inter_prefill)
                 or
-                ((self.times_called > 0) and self.inter_config.inter_decode)
+                ((self.times_called > 0) and self.inter_config.inter_decode
+                 and (self.start_at_next)
+                )
             ):
                 #self.inter_class.run(**(self.run_args))
                 print(f"********* Before barrier")
                 self.barrier.wait()
+                self.inter_started = True
+                self.start_at_next = False
+
+        if (not self.inter_started):
+            self.start_at_next = True
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.

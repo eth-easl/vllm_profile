@@ -3914,7 +3914,10 @@ class InterferenceConfig:
     """
     Interference during decode
     """
-
+    num_requests: int = 0
+    """
+    Number of LLM requests
+    """
 
 
 @dataclass

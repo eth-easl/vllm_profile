@@ -1167,7 +1167,8 @@ class EngineArgs:
                 init_args=inter_config_dict["init_args"],
                 run_args=inter_config_dict["run_args"],
                 inter_prefill=self.inter_prefill,
-                inter_decode=self.inter_decode
+                inter_decode=self.inter_decode,
+                num_requests=inter_config_dict["num_requests"]
             )
         else:
            inter_config = None
