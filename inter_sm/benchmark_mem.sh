@@ -10,6 +10,7 @@ NUM_REQUESTS=10
 INTER_FILE="inter_sm/copy_kernel_config.json"
 RESULTS="inter_sm/results_mem"
 NSYS_FILE="output"
+PLOTS="inter_sm/plots"
 
 TB_SIZES=(0 34 68 102 136)
 
@@ -22,6 +23,7 @@ TB_SIZES=(0 34 68 102 136)
 #     -o "$NSYS_FILE".nsys-rep \
 
 mkdir -p $RESULTS
+mkdir -p $PLOTS
 for tb in "${TB_SIZES[@]}"
 do
     echo "$tb"
@@ -36,4 +38,4 @@ do
             --inter_tb $tb \
             --inter_decode > "$RESULTS/output_mem_$tb"
 done
-python inter_sm/process_results.py $RESULTS $RESULTS/mem_tb_nums.png $NUM_TOKENS
+python inter_sm/process_results.py --output_dir $RESULTS --fig_path $PLOTS/mem.png --num_tokens $NUM_TOKENS --vary_grid

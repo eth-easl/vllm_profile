@@ -100,19 +100,24 @@ if __name__ == "__main__":
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
     parser.add_argument("--inter_tb", type=int, default=0, help="Number of thread blocks of the interfering kernel")
-    parser.add_argument("--inter_num_floats", type=int, default=0, help="Number of floats in interference kernel vectors")
+    parser.add_argument("--inter_num_floats", type=int, default=0, help="Number of floats in the interference kernel's arrays")
 
 
     user_args = parser.parse_args()
     check_args(user_args)
     mp.set_start_method('spawn')
 
-    # change grid size
+    # change inter kerenl params
     if user_args.interference_config_json:
         with open(user_args.interference_config_json, 'r') as f:
             inter_config = json.load(f)
         inter_config["run_args"]["num_tb"] = user_args.inter_tb
         inter_config["num_requests"] = user_args.num_requests
+
+        if user_args.inter_num_floats > 0:
+             inter_config["init_args"]["num_floats"] = user_args.inter_num_floats
+             inter_config["run_args"]["num_floats"] = user_args.inter_num_floats
+
         with open(user_args.interference_config_json, 'w') as f:
             json.dump(inter_config, f, indent=2)
 
