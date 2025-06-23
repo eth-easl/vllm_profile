@@ -2,6 +2,10 @@ import ctypes
 import torch
 
 # Define the struct in ctypes
+class SleepKernelData(ctypes.Structure):
+    _fields_ = [
+        ("stream", ctypes.c_void_p),
+    ]
 class ComputeKernelData(ctypes.Structure):
     _fields_ = [
         ("d_a", ctypes.c_void_p),
@@ -17,6 +21,27 @@ class CopyKernelData(ctypes.Structure):
         ("stream", ctypes.c_void_p),
     ]
 
+class SleepKernel:
+    def __init__(self, shared_lib: str, device: torch.device):
+        self.lib = ctypes.CDLL(shared_lib)
+
+        # set method header for init sleep kernel function
+        self.lib.init_sleep.argtypes = None
+        self.lib.init_sleep.restype = ctypes.POINTER(SleepKernelData)
+
+        # set method header for sleep kernel
+        self.lib.run_sleep_kernel.argtypes = [ctypes.POINTER(SleepKernelData), ctypes.c_longlong]
+        self.lib.run_sleep_kernel.restype = None
+
+        # set method for the free sleep kernel function
+        self.lib.free_sleep.argtypes = [ctypes.POINTER(SleepKernelData)]
+        self.lib.free_sleep.restype = None
+        
+        # initialize sleep kernel data
+        self.sleep_kernel_data = self.lib.init_sleep()
+    
+    def run(self, num_tb: int, num_threads_per_block: int, num_itrs: int) -> None:
+        self.lib.run_sleep_kernel(self.sleep_kernel_data, num_tb, num_threads_per_block, num_itrs)
 
 class GlobalContextInfo(ctypes.Structure):
     _fields_ = [
@@ -69,6 +94,7 @@ class ComputeKernel:
 
         # set method header of the compute kernel function
         self.lib.run_compute_kernel.argtypes = [
+            ctypes.c_char_p,
             ctypes.POINTER(ComputeKernelData),
             ctypes.c_int,
             ctypes.c_int,
@@ -88,10 +114,10 @@ class ComputeKernel:
         self.compute_kernel_data = self.lib.init_compute_memory(num_floats, global_data.global_context_info, idx)
 
     def run(
-        self, num_tb: int, num_threads_per_block: int, num_itrs: int
+        self, kernel_name: str, num_tb: int, num_threads_per_block: int, num_itrs: int
     ) -> None:
         self.lib.run_compute_kernel(
-            self.compute_kernel_data, num_tb, num_threads_per_block, num_itrs
+            kernel_name.encode("utf-8"), self.compute_kernel_data, num_tb, num_threads_per_block, num_itrs
         )
 
 
@@ -139,5 +165,6 @@ class CopyKernel:
 
 kernel_name_dict = {
     "ComputeKernel": ComputeKernel,
-    "CopyKernel": CopyKernel
+    "CopyKernel": CopyKernel,
+    "SleepKernel": SleepKernel
 }

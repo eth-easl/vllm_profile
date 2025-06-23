@@ -212,6 +212,7 @@ shellcheck*/
 csrc/moe/marlin_moe_wna16/kernel_*
 
 # profiling
+*.txt
 *.ncu-rep
 *.nsys-rep
 *.sqlite

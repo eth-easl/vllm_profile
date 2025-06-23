@@ -18,6 +18,7 @@ model_names = {
     "llama": "meta-llama/Llama-3.1-8B",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
+    "gemma-1b": "google/gemma-3-1b-it",
     "gemma-9b": "gogole/gemma-2-9b-it",
     "gemma-4b": "google/gemma-3-4b-it",
     "gemma-12b": "google/gemma-3-12b-it",
@@ -46,7 +47,7 @@ def run_inference(args):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.98,
+        gpu_memory_utilization=0.9,
         profile_prefill=(args.profile=="prefill") and (not args.v0),
         profile_decode=(args.profile=="decode") and (not args.v0),
         profile_full=(args.profile=="full") and (not args.v0),
