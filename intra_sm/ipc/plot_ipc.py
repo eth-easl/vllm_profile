@@ -1,3 +1,5 @@
+import argparse
+import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -50,7 +52,7 @@ def read_ncu(ncu_profile: str) -> pd.DataFrame:
     return metrics_df
 
 
-def plot_abs_lats(ax, lats: dict, bar: bool = False):
+def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
     lats_order = ["ilp4", "ilp3", "ilp2", "ilp1", "iso"]
     num_kernels = len(list(lats.values())[0])
     x = range(num_kernels)
@@ -71,14 +73,30 @@ def plot_abs_lats(ax, lats: dict, bar: bool = False):
     ax.set_ylabel("Kernel Latency [ms]")
 
     # y-axis to be log scale
-    # ax.set_yscale('log')
+    if log_scale:
+        ax.set_yscale('log')
 
 
-def plot_rel_slowdown_lats():
-    pass
+def plot_rel_slowdown_lats(ax, lats: dict):
+    iso_lats = lats.pop("iso")
+    num_kernels = len(iso_lats)
+
+    for lo in lats:
+        rel_slowdown = np.array(lats[lo]) / np.array(iso_lats)
+        ax.plot(range(num_kernels), rel_slowdown, label=lo, marker="o", markersize=3)
+    
+    # create x-ticks with 6 evenly spaced labels between 0 and num_kernels
+    xticks = np.linspace(0, num_kernels-1, 6).astype(int)
+    ax.set_xticks(xticks)
+    ax.set_xticklabels([f"K{i+1}" for i in xticks])
+    ax.set_ylim(0)
+
+    ax.set_xlabel("Kernel")
+    ax.set_ylabel("Kernel Slowdown relative to iso")
 
 
-def plot_metric(ax, metric: list, label: str, bar: bool = False):
+def plot_metric(ax, metric: list, bar: bool = False):
+    label = "IPC [inst/cycle]"
     x = range(len(metric))
     if bar:
         ax.bar(x, metric, label=label, color="black", alpha=0.3)
@@ -88,16 +106,27 @@ def plot_metric(ax, metric: list, label: str, bar: bool = False):
 
 
 if __name__ == "__main__":
-    # traces to plot, expected in sqlite format
-    traces = ["iso", "ilp2", "ilp4"]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input_folder", type=str, required=True, help="Folder with profile outputs")
+    parser.add_argument("--abs_lat", action="store_true", help="Plot absolute latencies")
+    parser.add_argument("--rel_slowdown", action="store_true", help="Plot relative slowdown latencies")
+    parser.add_argument("--log", action="store_true", help="Use log scale for y-axis")
+    parser.add_argument("--bar", action="store_true", help="Plot latencies in bar chart")
+    args = parser.parse_args()
 
-    # read all the nsys traces and extract kernel latencies    
+    # traces to plot, expected in sqlite format
+    traces = ["iso", "fma_fp32_ilp2", "fma_fp32_ilp4"]
+
     lats = {}
     for trace in traces:
-        lats[trace] = read_sqlite_trace(f"{trace}.sqlite")
-    
+        # read all the nsys traces and calculate median for each kernel
+        trace_path = os.path.join(args.input_folder, trace, "latencies.csv")
+        lats_df = pd.read_csv(trace_path)
+        # lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
+        lats[trace.split("_")[-1]] = lats_df.mean(axis=0).to_list()
+
     # read decode kernel NCU metrics
-    decode_metrics_df = read_ncu("ncu_metrics.csv")
+    decode_metrics_df = read_ncu(os.path.join(args.input_folder, "ncu_metrics.csv"))
     kernel_names = decode_metrics_df[KERNEL_NAME].tolist()
     kernel_metric = decode_metrics_df[IPC].tolist()
 
@@ -105,17 +134,19 @@ if __name__ == "__main__":
     fig, lat_ax = plt.subplots(figsize=(8, 2.5))
     metric_ax = lat_ax.twinx()
 
-    plot_lats_in_bar = True
-    plot_abs_lats(lat_ax, lats, plot_lats_in_bar)
-    plot_metric(metric_ax, kernel_metric, "IPC (inst/cycle)", not plot_lats_in_bar)
+    if args.rel_slowdown:
+        plot_rel_slowdown_lats(lat_ax, lats)
+        plot_metric(metric_ax, kernel_metric, True)
+        plot_name = "rel_slowdown_lats.png"
+    else:
+        plot_abs_lats(lat_ax, lats, args.bar, args.log)
+        plot_metric(metric_ax, kernel_metric, not args.bar)
+        plot_name = "abs_lats" if not args.log else "abs_lats_log"
+        plot_name = f"{plot_name}.png" if not args.bar else f"{plot_name}_bar.png"
 
     # set limit IPCs for the traces
     metric_ax.axhline(4-2.06, color="black", linestyle="--", label="ilp2 IPC limit")
     metric_ax.axhline(4-3.45, color="black", linestyle=":", label="ilp4 IPC limit")
-    # ipcs = [2.06, 3.45]
-    # for ipc in ipcs:
-    #     ipc_lim = 4 - ipc
-    #     metric_ax.axhline(ipc_lim, color="black", linestyle="--")
 
     # adjust figure on left and make space for legend
     lat_handles, lat_labels = lat_ax.get_legend_handles_labels()
@@ -124,6 +155,6 @@ if __name__ == "__main__":
     labels = lat_labels + met_labels
     plt.legend(handles, labels, loc="center left", bbox_to_anchor=(1.1, 0.5))
 
-    plt.title("Kernel Latencies for Gemma3-1B Decode with single hidden layer")
+    plt.title("Gemma3-1B Decode with single hidden layer")
     plt.tight_layout()
-    plt.savefig("lats.png")
+    plt.savefig(os.path.join(args.input_folder, plot_name))
