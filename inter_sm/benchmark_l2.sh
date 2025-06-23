@@ -35,5 +35,5 @@ do
         --interference_config_json $INTER_FILE \
         --inter_tb $TB \
         --inter_num_floats $nf \
-        --inter_decode > "$RESULTS/output_l2_$nf"
+        --inter_decode > "$RESULTS/output_l2_$nf.txt"
 done

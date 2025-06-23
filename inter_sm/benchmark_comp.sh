@@ -37,7 +37,7 @@ do
             --num_requests $NUM_REQUESTS \
             --interference_config_json $INTER_FILE \
             --inter_tb $tb \
-            --inter_decode > "$RESULTS/output_comp_$tb"
+            --inter_decode > "$RESULTS/output_comp_$tb.txt"
 done
 
 python inter_sm/process_results.py --output_dir $RESULTS --fig_path $PLOTS/comp.png --num_tokens $NUM_TOKENS --vary_grid

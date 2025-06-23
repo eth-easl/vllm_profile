@@ -36,6 +36,6 @@ do
             --num_requests $NUM_REQUESTS \
             --interference_config_json $INTER_FILE \
             --inter_tb $tb \
-            --inter_decode > "$RESULTS/output_mem_$tb"
+            --inter_decode > "$RESULTS/output_mem_$tb.txt"
 done
 python inter_sm/process_results.py --output_dir $RESULTS --fig_path $PLOTS/mem.png --num_tokens $NUM_TOKENS --vary_grid
