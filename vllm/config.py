@@ -3918,6 +3918,14 @@ class InterferenceConfig:
     """
     Number of LLM requests
     """
+    intra_sm: bool = False
+    """
+    Intra-sm interference
+    """
+    inter_sm: bool = False
+    """
+    Inter-sm interference
+    """
 
 
 @dataclass

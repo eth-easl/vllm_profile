@@ -10,5 +10,8 @@
     "num_threads_per_block": 1024,
     "num_itrs": 3000000
   },
-  "num_requests": 10
+  "num_requests": 10,
+  "inter_sm": true,
+  "intra_sm": false
+}
 }

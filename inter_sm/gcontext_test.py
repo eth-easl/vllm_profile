@@ -33,7 +33,7 @@ def check_args(args):
         assert args.profile in ["full", "prefill", "decode"], "Profile option can be of [full, prefill, decode]"
 
 
-def run_inference(args, barrier):
+def run_inference(args):
     sampling_params = SamplingParams(
         max_tokens=args.num_tokens,
         min_tokens=args.num_tokens,
@@ -62,12 +62,6 @@ def run_inference(args, barrier):
 
     torch.cuda.synchronize()
 
-    if profile_external_loop:
-        torch.cuda.cudart().cudaProfilerStart()
-
-    if barrier:
-        barrier.wait()
-
     for i in range(args.num_requests):
         print(f"Example {i}")
         # generate new inputs every time to avoid prompt caching
@@ -79,9 +73,6 @@ def run_inference(args, barrier):
         } for batch in dummy_prompt_token_ids.tolist()]
         output = llm.generate(dummy_prompts, sampling_params=sampling_params, use_tqdm=False)
         print(f"================ Batch {i} done!")
-
-    if profile_external_loop:
-        torch.cuda.cudart().cudaProfilerStop()
 
 
 if __name__ == "__main__":
@@ -99,7 +90,7 @@ if __name__ == "__main__":
     parser.add_argument("--inter_decode", default=False, action='store_true', help="Launch interference kernel during decode")
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
-    parser.add_argument("--inter_tb", type=int, default=0, help="Number of thread blocks of the interfering kernel")
+    parser.add_argument("--inter_tb", type=int, required=True, help="Number of thread blocks of the interfering kernel")
     parser.add_argument("--inter_num_floats", type=int, default=0, help="Number of floats in the interference kernel's arrays")
 
 
@@ -113,6 +104,8 @@ if __name__ == "__main__":
             inter_config = json.load(f)
         inter_config["run_args"]["num_tb"] = user_args.inter_tb
         inter_config["num_requests"] = user_args.num_requests
+        inter_config["inter_sm"] = (inter_config["inter_sm"] and user_args.inter_tb > 0)
+        inter_config["intra_sm"] = (inter_config["intra_sm"] and user_args.inter_tb > 0)
 
         if user_args.inter_num_floats > 0:
              inter_config["init_args"]["num_floats"] = user_args.inter_num_floats
@@ -122,4 +115,4 @@ if __name__ == "__main__":
             json.dump(inter_config, f, indent=2)
 
 
-    run_inference(user_args, None)
+    run_inference(user_args)

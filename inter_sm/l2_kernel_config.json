@@ -11,5 +11,8 @@
     "num_floats": 8192,
     "num_itrs": 5000
   },
-  "num_requests": 10
+  "num_requests": 10,
+  "inter_sm": true,
+  "intra_sm": false
+}
 }
