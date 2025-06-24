@@ -10,7 +10,7 @@ NUM_TOKENS=10
 NUM_WARMUPS=5
 PROMPT_SIZE=1000
 PROFILE_TYPE=full
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/compute_config.json
+INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
 
 OUTPUT_FOLDER=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/full_decode
 mkdir -p $OUTPUT_FOLDER

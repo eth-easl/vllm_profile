@@ -135,6 +135,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.inter_started = False
         self.start_at_next = False
         self.new_stream = None
+        self.run_args = None
 
         if self.inter_config:
             init_args = self.inter_config.init_args
@@ -156,9 +157,13 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 self.inter_thread.start()
                 self.barrier.wait()
             elif self.inter_config.intra_sm:
+                init_args.pop("use_gcontexts")
+                init_args["global_data"] = self.data
+                init_args["idx"] = 1
                 self.inter_class = self.inter_config.interference_class(
                     **init_args
                 )
+                self.run_args = self.inter_config.run_args
 
         # NOTE(woosuk): sliding_window is None for models with interleaved
         # attention. Use interleaved_sliding_window instead.
@@ -1220,6 +1225,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                     self.barrier.wait()
                     self.start_at_next = False
                 elif self.inter_config.intra_sm:
+                    print(f"*********** Call run!")
                     self.inter_class.run(**(self.run_args))
                 self.inter_started = True
 
@@ -1426,8 +1432,11 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             torch.cuda.cudart().cudaProfilerStop()
 
         self.end_event.record()
-        if self.new_stream:
-            self.new_stream.synchronize()
+        if self.inter_config:
+            if self.inter_config.intra_sm:
+                torch.cuda.synchronize()
+            else:
+                self.new_stream.synchronize()
         print(
             f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
 
