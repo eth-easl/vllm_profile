@@ -1,0 +1,335 @@
+INFO 06-24 11:56:43 [__init__.py:248] Automatically detected platform cuda.
+INFO 06-24 11:56:51 [config.py:761] This model supports multiple tasks: {'classify', 'generate', 'reward', 'embed', 'score'}. Defaulting to 'generate'.
+************************************************** interference_config_json is None
+INFO 06-24 11:56:54 [core.py:59] Initializing a V1 LLM engine (v0.1.dev6341+g301286e.d20250523) with config: model='google/gemma-3-1b-it', speculative_config=None, tokenizer='google/gemma-3-1b-it', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, override_neuron_config={}, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto,  device_config=cuda, decoding_config=DecodingConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_backend=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=None, served_model_name=google/gemma-3-1b-it, num_scheduler_steps=1, multi_step_stream_outputs=True, enable_prefix_caching=True, chunked_prefill_enabled=False, use_async_output_proc=True, pooler_config=None, compilation_config={"level":3,"custom_ops":["none"],"splitting_ops":["vllm.unified_attention","vllm.unified_attention_with_output"],"use_inductor":true,"compile_sizes":[],"use_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[512,504,496,488,480,472,464,456,448,440,432,424,416,408,400,392,384,376,368,360,352,344,336,328,320,312,304,296,288,280,272,264,256,248,240,232,224,216,208,200,192,184,176,168,160,152,144,136,128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8,4,2,1],"max_capture_size":512}
+WARNING 06-24 11:56:54 [utils.py:2587] Methods determine_num_available_blocks,device_config,get_cache_block_size_bytes,initialize_cache not implemented in <vllm.v1.worker.gpu_worker.Worker object at 0x7f6f3b49ae60>
+INFO 06-24 11:56:55 [parallel_state.py:1004] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0
+INFO 06-24 11:56:55 [cuda.py:221] Using Flash Attention backend on V1 engine.
+WARNING 06-24 11:56:55 [topk_topp_sampler.py:69] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+INFO 06-24 11:56:55 [gpu_model_runner.py:1431] Starting to load model google/gemma-3-1b-it...
+Gemma3ForCausalLM(
+  (model): Gemma3Model(
+    (embed_tokens): VocabParallelEmbedding(num_embeddings=262144, embedding_dim=1152, org_vocab_size=262144, num_embeddings_padded=262144, tp_size=1)
+    (layers): ModuleList(
+      (0-4): 5 x Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=10000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (5): Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=1000000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (6-10): 5 x Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=10000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (11): Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=1000000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (12-16): 5 x Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=10000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (17): Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=1000000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (18-22): 5 x Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=10000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (23): Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=1000000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+      (24-25): 2 x Gemma3DecoderLayer(
+        (self_attn): Gemma3Attention(
+          (qkv_proj): QKVParallelLinear(in_features=1152, output_features=1536, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=1024, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (q_norm): GemmaRMSNorm()
+          (k_norm): GemmaRMSNorm()
+          (rotary_emb): RotaryEmbedding(head_size=256, rotary_dim=256, max_position_embeddings=32768, base=10000, is_neox_style=True)
+          (attn): Attention(head_size=256, num_heads=4, num_kv_heads=1, scale=0.0625, backend=FlashAttentionImpl)
+        )
+        (mlp): Gemma3MLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=1152, output_features=13824, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=6912, output_features=1152, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): GeluAndMul(approximate='tanh')
+        )
+        (input_layernorm): GemmaRMSNorm()
+        (post_attention_layernorm): GemmaRMSNorm()
+        (pre_feedforward_layernorm): GemmaRMSNorm()
+        (post_feedforward_layernorm): GemmaRMSNorm()
+      )
+    )
+    (norm): GemmaRMSNorm()
+  )
+  (logits_processor): LogitsProcessor(vocab_size=262144, forg_vocab_size=262144, scale=1.0, logits_as_input=False)
+)
+INFO 06-24 11:56:56 [weight_utils.py:257] Using model weights format ['*.safetensors']
+INFO 06-24 11:56:56 [weight_utils.py:307] No model.safetensors.index.json found in remote.
+INFO 06-24 11:56:56 [default_loader.py:281] Loading weights took 0.32 seconds
+INFO 06-24 11:56:56 [gpu_model_runner.py:1449] Model loading took 1.9143 GiB and 0.976051 seconds
+INFO 06-24 11:57:03 [backends.py:437] Using cache directory: /home/elpaul/.cache/vllm/torch_compile_cache/fbd368d781/rank_0_0 for vLLM's torch.compile
+INFO 06-24 11:57:03 [backends.py:447] Dynamo bytecode transform time: 6.60 s
+INFO 06-24 11:57:09 [backends.py:119] Directly load the compiled graph(s) for shape None from the cache, took 5.581 s
+INFO 06-24 11:57:10 [monitor.py:33] torch.compile takes 6.60 s in total
+INFO 06-24 11:57:10 [kv_cache_utils.py:639] GPU KV cache size: 754,224 tokens
+INFO 06-24 11:57:10 [kv_cache_utils.py:642] Maximum concurrency for 2,048 tokens per request: 368.27x
+INFO 06-24 11:57:27 [gpu_model_runner.py:1793] Graph capturing finished in 17 secs, took 0.43 GiB
+INFO 06-24 11:57:27 [core.py:161] init engine (profile, create kv cache, warmup model) took 30.68 seconds
+INFO 06-24 11:57:27 [core_client.py:442] Core engine process 0 ready.
+================= Inside execute_model, PID is 1374135 times_called is 0, PROFS: False, False, True, profile_step_start is 55
+Step 0 took 31.819711685180664 ms
+================= Inside execute_model, PID is 1374135 times_called is 1, PROFS: False, False, True, profile_step_start is 55
+Step 1 took 9.106528282165527 ms
+================= Inside execute_model, PID is 1374135 times_called is 2, PROFS: False, False, True, profile_step_start is 55
+Step 2 took 5.151711940765381 ms
+================= Inside execute_model, PID is 1374135 times_called is 3, PROFS: False, False, True, profile_step_start is 55
+Step 3 took 5.096799850463867 ms
+================= Inside execute_model, PID is 1374135 times_called is 4, PROFS: False, False, True, profile_step_start is 55
+Step 4 took 5.097439765930176 ms
+================= Inside execute_model, PID is 1374135 times_called is 5, PROFS: False, False, True, profile_step_start is 55
+Step 5 took 5.21068811416626 ms
+================= Inside execute_model, PID is 1374135 times_called is 6, PROFS: False, False, True, profile_step_start is 55
+Step 6 took 5.052703857421875 ms
+================= Inside execute_model, PID is 1374135 times_called is 7, PROFS: False, False, True, profile_step_start is 55
+Step 7 took 5.044256210327148 ms
+================= Inside execute_model, PID is 1374135 times_called is 8, PROFS: False, False, True, profile_step_start is 55
+Step 8 took 5.045536041259766 ms
+================= Inside execute_model, PID is 1374135 times_called is 9, PROFS: False, False, True, profile_step_start is 55
+Step 9 took 5.054336071014404 ms
+================= Inside execute_model, PID is 1374135 times_called is 10, PROFS: False, False, True, profile_step_start is 55
+================= Inside execute_model, PID is 1374135 times_called is 11, PROFS: False, False, True, profile_step_start is 55
+Step 11 took 26.351839065551758 ms
+================= Inside execute_model, PID is 1374135 times_called is 12, PROFS: False, False, True, profile_step_start is 55
+Step 12 took 5.0696001052856445 ms
+================= Inside execute_model, PID is 1374135 times_called is 13, PROFS: False, False, True, profile_step_start is 55
+Step 13 took 5.051360130310059 ms
+================= Inside execute_model, PID is 1374135 times_called is 14, PROFS: False, False, True, profile_step_start is 55
+Step 14 took 5.032927989959717 ms
+================= Inside execute_model, PID is 1374135 times_called is 15, PROFS: False, False, True, profile_step_start is 55
+Step 15 took 5.0344319343566895 ms
+================= Inside execute_model, PID is 1374135 times_called is 16, PROFS: False, False, True, profile_step_start is 55
+Step 16 took 5.0267839431762695 ms
+================= Inside execute_model, PID is 1374135 times_called is 17, PROFS: False, False, True, profile_step_start is 55
+Step 17 took 5.027616024017334 ms
+================= Inside execute_model, PID is 1374135 times_called is 18, PROFS: False, False, True, profile_step_start is 55
+Step 18 took 4.8164801597595215 ms
+================= Inside execute_model, PID is 1374135 times_called is 19, PROFS: False, False, True, profile_step_start is 55
+Step 19 took 4.796832084655762 ms
+================= Inside execute_model, PID is 1374135 times_called is 20, PROFS: False, False, True, profile_step_start is 55
+Step 20 took 4.817215919494629 ms
+================= Inside execute_model, PID is 1374135 times_called is 21, PROFS: False, False, True, profile_step_start is 55
+================= Inside execute_model, PID is 1374135 times_called is 22, PROFS: False, False, True, profile_step_start is 55
+Step 22 took 24.13555145263672 ms
+================= Inside execute_model, PID is 1374135 times_called is 23, PROFS: False, False, True, profile_step_start is 55
+Step 23 took 4.8093438148498535 ms
+================= Inside execute_model, PID is 1374135 times_called is 24, PROFS: False, False, True, profile_step_start is 55
+Step 24 took 4.792223930358887 ms
+================= Inside execute_model, PID is 1374135 times_called is 25, PROFS: False, False, True, profile_step_start is 55
+Step 25 took 4.773344039916992 ms
+================= Inside execute_model, PID is 1374135 times_called is 26, PROFS: False, False, True, profile_step_start is 55
+Step 26 took 4.774655818939209 ms
+================= Inside execute_model, PID is 1374135 times_called is 27, PROFS: False, False, True, profile_step_start is 55
+Step 27 took 4.769472122192383 ms
+================= Inside execute_model, PID is 1374135 times_called is 28, PROFS: False, False, True, profile_step_start is 55
+Step 28 took 4.796512126922607 ms
+================= Inside execute_model, PID is 1374135 times_called is 29, PROFS: False, False, True, profile_step_start is 55
+Step 29 took 4.770080089569092 ms
+================= Inside execute_model, PID is 1374135 times_called is 30, PROFS: False, False, True, profile_step_start is 55
+Step 30 took 4.779903888702393 ms
+================= Inside execute_model, PID is 1374135 times_called is 31, PROFS: False, False, True, profile_step_start is 55
+Step 31 took 4.772992134094238 ms
+================= Inside execute_model, PID is 1374135 times_called is 32, PROFS: False, False, True, profile_step_start is 55
+================= Inside execute_model, PID is 1374135 times_called is 33, PROFS: False, False, True, profile_step_start is 55
+Step 33 took 24.05116844177246 ms
+================= Inside execute_model, PID is 1374135 times_called is 34, PROFS: False, False, True, profile_step_start is 55
+Step 34 took 4.823808193206787 ms
+================= Inside execute_model, PID is 1374135 times_called is 35, PROFS: False, False, True, profile_step_start is 55
+Step 35 took 4.817471981048584 ms
+================= Inside execute_model, PID is 1374135 times_called is 36, PROFS: False, False, True, profile_step_start is 55
+Step 36 took 4.812128067016602 ms
+================= Inside execute_model, PID is 1374135 times_called is 37, PROFS: False, False, True, profile_step_start is 55
+Step 37 took 4.817759990692139 ms
+================= Inside execute_model, PID is 1374135 times_called is 38, PROFS: False, False, True, profile_step_start is 55
+Step 38 took 4.825056076049805 ms
+================= Inside execute_model, PID is 1374135 times_called is 39, PROFS: False, False, True, profile_step_start is 55
+Step 39 took 4.774208068847656 ms
+================= Inside execute_model, PID is 1374135 times_called is 40, PROFS: False, False, True, profile_step_start is 55
+Step 40 took 4.768703937530518 ms
+================= Inside execute_model, PID is 1374135 times_called is 41, PROFS: False, False, True, profile_step_start is 55
+Step 41 took 4.772543907165527 ms
+================= Inside execute_model, PID is 1374135 times_called is 42, PROFS: False, False, True, profile_step_start is 55
+Step 42 took 4.7817277908325195 ms
+================= Inside execute_model, PID is 1374135 times_called is 43, PROFS: False, False, True, profile_step_start is 55
+================= Inside execute_model, PID is 1374135 times_called is 44, PROFS: False, False, True, profile_step_start is 55
+Step 44 took 24.059743881225586 ms
+================= Inside execute_model, PID is 1374135 times_called is 45, PROFS: False, False, True, profile_step_start is 55
+Step 45 took 4.842368125915527 ms
+================= Inside execute_model, PID is 1374135 times_called is 46, PROFS: False, False, True, profile_step_start is 55
+Step 46 took 4.802239894866943 ms
+================= Inside execute_model, PID is 1374135 times_called is 47, PROFS: False, False, True, profile_step_start is 55
+Step 47 took 4.826079845428467 ms
+================= Inside execute_model, PID is 1374135 times_called is 48, PROFS: False, False, True, profile_step_start is 55
+Step 48 took 4.794816017150879 ms
+================= Inside execute_model, PID is 1374135 times_called is 49, PROFS: False, False, True, profile_step_start is 55
+Step 49 took 4.798399925231934 ms
+================= Inside execute_model, PID is 1374135 times_called is 50, PROFS: False, False, True, profile_step_start is 55
+Step 50 took 4.781856060028076 ms
+================= Inside execute_model, PID is 1374135 times_called is 51, PROFS: False, False, True, profile_step_start is 55
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/tmp/nsys-report-eca3.qdstrm'
+[1/1] [0%                          ] iso.nsys-rep[1/1] [0%                          ] iso.nsys-rep[1/1] [5%                          ] iso.nsys-rep[1/1] [10%                         ] iso.nsys-rep[1/1] [8%                          ] iso.nsys-rep[1/1] [=15%                        ] iso.nsys-rep[1/1] [8%                          ] iso.nsys-rep[1/1] [5%                          ] iso.nsys-rep[1/1] [====27%                     ] iso.nsys-rep[1/1] [===========50%              ] iso.nsys-rep[1/1] [=================73%        ] iso.nsys-rep[1/1] [=======================94%  ] iso.nsys-rep[1/1] [=======================96%  ] iso.nsys-rep[1/1] [========================100%] iso.nsys-rep[1/1] [========================100%] iso.nsys-rep
+Generated:
+    /scratch/elpaul/vllm_profile/intra_sm/ipc/output/gemma-1b/bs_8_ps_100/full_decode/iso.nsys-rep
+Step 51 took 4.768191814422607 ms
+================= Inside execute_model, PID is 1374135 times_called is 52, PROFS: False, False, True, profile_step_start is 55
+Step 52 took 4.780735969543457 ms
+================= Inside execute_model, PID is 1374135 times_called is 53, PROFS: False, False, True, profile_step_start is 55
+Step 53 took 4.777984142303467 ms
+================= Inside execute_model, PID is 1374135 times_called is 54, PROFS: False, False, True, profile_step_start is 55
+================= Inside execute_model, PID is 1374135 times_called is 55, PROFS: False, False, True, profile_step_start is 55
+================= Start profiling
+Step 55 took 1138.6141357421875 ms
+================= Inside execute_model, PID is 1374135 times_called is 56, PROFS: False, False, True, profile_step_start is 55
+Step 56 took 8.415519714355469 ms
+================= Inside execute_model, PID is 1374135 times_called is 57, PROFS: False, False, True, profile_step_start is 55
+Step 57 took 6.028287887573242 ms
+================= Inside execute_model, PID is 1374135 times_called is 58, PROFS: False, False, True, profile_step_start is 55
+Step 58 took 5.822271823883057 ms
+================= Inside execute_model, PID is 1374135 times_called is 59, PROFS: False, False, True, profile_step_start is 55
+Step 59 took 5.632256031036377 ms
+================= Inside execute_model, PID is 1374135 times_called is 60, PROFS: False, False, True, profile_step_start is 55
+Step 60 took 5.585247993469238 ms
+================= Inside execute_model, PID is 1374135 times_called is 61, PROFS: False, False, True, profile_step_start is 55
+Step 61 took 5.533919811248779 ms
+================= Inside execute_model, PID is 1374135 times_called is 62, PROFS: False, False, True, profile_step_start is 55
+Step 62 took 5.504288196563721 ms
+================= Inside execute_model, PID is 1374135 times_called is 63, PROFS: False, False, True, profile_step_start is 55
+Step 63 took 5.494944095611572 ms
+================= Inside execute_model, PID is 1374135 times_called is 64, PROFS: False, False, True, profile_step_start is 55
+Step 64 took 5.448063850402832 ms
+================= Inside execute_model, PID is 1374135 times_called is 65, PROFS: False, False, True, profile_step_start is 55
