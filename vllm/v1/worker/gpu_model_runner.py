@@ -1432,13 +1432,11 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             torch.cuda.cudart().cudaProfilerStop()
 
         self.end_event.record()
-        if self.inter_config:
-            if self.inter_config.intra_sm:
-                torch.cuda.synchronize()
-            else:
-                self.new_stream.synchronize()
-        print(
-            f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
+        if self.inter_config and self.inter_config.inter_sm:
+            self.new_stream.synchronize()
+        else:
+            torch.cuda.synchronize()
+        print(f"Step {self.times_called} took {self.start_event.elapsed_time(self.end_event)} ms")
 
         self.times_called += 1
 
