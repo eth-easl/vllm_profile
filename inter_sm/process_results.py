@@ -9,7 +9,6 @@ import argparse
 
 fontsize = 14
 
-
 def get_token_time(filename, prefill_offset, num_excluded_steps):
     values = []
     with open(filename, 'r') as f:
@@ -34,7 +33,7 @@ def get_data(directory, prefill_offset, num_excluded_steps):
 
     # make sure files are sorted
     for filename in os.listdir(directory):
-        var=int(filename.split("_")[-1])
+        var=int(filename.split("_")[-1].split(".")[0])
         x_input_files.append([var, filename])
     x_input_files.sort()
 

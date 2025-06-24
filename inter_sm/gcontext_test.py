@@ -104,8 +104,8 @@ if __name__ == "__main__":
             inter_config = json.load(f)
         inter_config["run_args"]["num_tb"] = user_args.inter_tb
         inter_config["num_requests"] = user_args.num_requests
-        inter_config["inter_sm"] = (inter_config["inter_sm"] and user_args.inter_tb > 0)
-        inter_config["intra_sm"] = (inter_config["intra_sm"] and user_args.inter_tb > 0)
+        print(inter_config["inter_sm"], user_args.inter_tb)
+        inter_config["inter_sm"] = (user_args.inter_tb > 0)
 
         if user_args.inter_num_floats > 0:
              inter_config["init_args"]["num_floats"] = user_args.inter_num_floats

@@ -8,10 +8,10 @@
   "run_args": {
     "num_tb": 136,
     "num_threads_per_block": 1024,
-    "num_itrs": 3000000
+    "num_itrs": 3000000,
+    "kernel_name": "fma_fp32_ilp4"
   },
   "num_requests": 10,
   "inter_sm": true,
   "intra_sm": false
-}
 }

@@ -1,0 +1,15 @@
+{
+    "kernel_name": "SleepKernel",
+    "init_args": {
+        "shared_lib": "/scratch/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+        "use_gcontexts": false
+    },
+    "run_args": {
+        "num_tb": 82,
+        "num_threads_per_block": 128,
+        "num_itrs": 50
+    },
+    "num_requests": 10,
+    "inter_sm": false,
+    "intra_sm": true
+}
