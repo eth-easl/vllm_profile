@@ -14,7 +14,7 @@ NUM_WARMUPS=5
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 4 8; do
+for BATCH_SIZE in 1 8; do
     for PROMPT_SIZE in 100 1000; do
         NCU_PROFILE=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/single_layer/ncu_metrics
 
