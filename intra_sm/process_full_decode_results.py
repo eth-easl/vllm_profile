@@ -27,13 +27,14 @@ def get_data_mem(directory, configs):
         input_file = os.path.join(directory, f"{conf}.txt")
         value = get_token_time(input_file, 11)
         vals.append(value)
+        print(f"Directory: {directory}, Configuration: {conf}, TPOT [ms]: {value:.2f}")
     return vals
 
 def plot_data_mem(data, output_dir: str, configs):
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.bar(configs, data)
     ax.set_xlabel("Configuration", fontsize=fontsize)
-    ax.set_ylabel("TPOT (ms)", fontsize=fontsize)
+    ax.set_ylabel("TPOT [ms]", fontsize=fontsize)
     ax.set_xticks(configs)
 
     plt.yticks(fontsize=fontsize)
@@ -51,7 +52,7 @@ if __name__=="__main__":
     if args.tb_scheduler:
         configs = ["iso", "col"]
     elif args.ipc:
-        configs = ["fma_fp32_ilp1", "fma_fp32_ilp2", "fma_fp32_ilp3", "fma_fp32_ilp4"]
+        configs = ["iso", "fma_fp32_ilp1", "fma_fp32_ilp2", "fma_fp32_ilp3", "fma_fp32_ilp4"]
     else:
         raise ValueError("Please specify either --tb_scheduler or --ipc")
 
