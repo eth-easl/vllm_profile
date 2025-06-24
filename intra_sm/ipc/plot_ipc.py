@@ -122,8 +122,7 @@ if __name__ == "__main__":
         # read all the nsys traces and calculate median for each kernel
         trace_path = os.path.join(args.input_folder, trace, "latencies.csv")
         lats_df = pd.read_csv(trace_path)
-        # lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
-        lats[trace.split("_")[-1]] = lats_df.mean(axis=0).to_list()
+        lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
 
     # read decode kernel NCU metrics
     decode_metrics_df = read_ncu(os.path.join(args.input_folder, "ncu_metrics.csv"))
