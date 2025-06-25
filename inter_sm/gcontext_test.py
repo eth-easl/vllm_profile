@@ -81,16 +81,17 @@ if __name__ == "__main__":
     parser.add_argument("--num_tokens", type=int, default=5, help="Number of tokens to generate")
     parser.add_argument("--prompt_size", type=int, default=1000, help="Number of tokens in the prompt")
     parser.add_argument("--batch_size", type=int, default=1, help="Batch size used for serving")
-    parser.add_argument("--num_requests", type=int, default=2, help="Number of requests (iterations)")
+    parser.add_argument("--num_requests", type=int, default=3, help="Number of requests (iterations)")
     # profiling
     parser.add_argument("--profile", default=None, type=str, help="What to profile (can choose between full, prefill, decode)")
+    parser.add_argument("--num_warmup", type=int, default=2, help="Number of warmup steps")
 
     # interference
     parser.add_argument("--inter_prefill", default=False, action='store_true', help="Launch interference kernel during prefill")
     parser.add_argument("--inter_decode", default=False, action='store_true', help="Launch interference kernel during decode")
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
-    parser.add_argument("--inter_tb", type=int, required=True, help="Number of thread blocks of the interfering kernel")
+    parser.add_argument("--inter_tb", type=int, default=0, help="Number of thread blocks of the interfering kernel")
     parser.add_argument("--inter_num_floats", type=int, default=0, help="Number of floats in the interference kernel's arrays")
 
 
