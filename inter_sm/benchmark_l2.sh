@@ -6,30 +6,34 @@ NUM_TOKENS=10
 PROMPT_SIZE=1000
 PROFILE_TYPE=decode
 
-MPS_PERC=50
+NUM_REQUESTS=10
 INTER_FILE="inter_sm/l2_kernel_config.json"
 RESULTS="inter_sm/results_l2"
+NSYS_FILE="output_l2"
+TB=68
+NUM_FLOATS=(4096 8192 16384 32768 65536 131072 262144 524288 1048576 2097152 4194304 8388608)
 
-echo "------------------------------------"
-echo "Starting MPS"
-export CUDA_VISIBLE_DEVICES=0
-export CUDA_MPS_PIPE_DIRECTORY=/tmp/nvidia-mps # Select a location that’s accessible to the given $UID
-export CUDA_MPS_LOG_DIRECTORY=/tmp/nvidia-log # Select a location that’s accessible to the given $UID
-nvidia-cuda-mps-control -d
+# nsys profile \
+#     -w true \
+#     --trace cuda \
+#     --trace-fork-before-exec=true \
+#     --cuda-graph-trace node \
+#     --force-overwrite true \
+#     -o "$NSYS_FILE".nsys-rep \
 
-function cleanup() {
-    echo "Shutting down MPS control daemon..."
-    echo quit | nvidia-cuda-mps-control
-    echo "MPS control daemon shut down."
-}
-
-
-python3 inter_sm/mps_test.py \
-    --model $MODEL \
-    --profile $PROFILE_TYPE \
-    --prompt_size $PROMPT_SIZE \
-    --num_tokens $NUM_TOKENS \
-    --batch_size $BATCH_SIZE \
-    --mps $MPS_PERC \
-    --interference_config_json $INTER_FILE \
-    --inter_tb 66
+mkdir -p $RESULTS
+for nf in "${NUM_FLOATS[@]}"
+do
+    echo "$nf"
+    python3 inter_sm/gcontext_test.py \
+        --model $MODEL \
+        --profile $PROFILE_TYPE \
+        --prompt_size $PROMPT_SIZE \
+        --num_tokens $NUM_TOKENS \
+        --batch_size $BATCH_SIZE \
+        --num_requests $NUM_REQUESTS \
+        --interference_config_json $INTER_FILE \
+        --inter_tb $TB \
+        --inter_num_floats $nf \
+        --inter_decode > "$RESULTS/output_l2_$nf.txt"
+done

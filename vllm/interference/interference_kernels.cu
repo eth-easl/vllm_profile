@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <cuda_runtime.h>
+#include <cuda.h>
 #include <cstring>  // for strcmp
 
 using namespace std;
@@ -15,6 +16,24 @@ using namespace std;
         }                                                                                         \
     } while (0)
 
+#define CUDA_DRV(call)                                                  \
+    do {                                                                \
+        CUresult _status = (call);                                      \
+        if ( CUDA_SUCCESS != _status) {                                 \
+            printf("Failed: Cuda error %s:%d '%d'\n", __FILE__, __LINE__, _status); \
+            exit(1);                                           \
+        }                                                             \
+    } while (0)
+
+__device__ uint get_smid(void) {
+
+     uint ret;
+
+     asm("mov.u32 %0, %smid;" : "=r"(ret) );
+
+     return ret;
+
+}
 
 __global__ void sleep_kernel(long long num_itr)
 {
@@ -78,6 +97,7 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
     float op4 = 1.0f;
     float op5 = 1.0f;
     float op6 = 1.0f;
+
     for (long long i = 0; i < num_itrs; i++)
     {
         op3 = __fmaf_rn(op1, op2, op3);
@@ -86,6 +106,12 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
         op6 = __fmaf_rn(op1, op2, op6);
     }
     c[threadIdx.x] = op3 + op4 + op5 + op6;
+
+    //  for (long long i = 0; i < num_itrs; ++i)
+    // {
+    //     asm volatile("nanosleep.u32 1000;");
+    // }
+
 }
 
 
@@ -154,6 +180,17 @@ extern "C" {
     };
 }
 
+extern "C" {
+    struct GlobalContextInfo{
+        CUdevResource input;
+        CUdevResource resources[2];
+        CUdevResourceDesc desc[2];
+        CUgreenCtx gctx[2];
+        cudaStream_t streams[2];
+        bool has_gcontext;
+    };
+}
+
 
 extern "C" SleepKernelData* init_sleep()
 {
@@ -167,9 +204,88 @@ extern "C" SleepKernelData* init_sleep()
 }
 
 
-extern "C" CopyKernelData* init_copy_memory(int num_elems)
+void initialize_green_contexts(GlobalContextInfo* ginfo)
 {
-    cudaStream_t stream;
+
+    cudaInitDevice(0, 0, 0); // TODO: possibly remove?
+    // partitions GPU's SMs into 64 and 68 and assigns streams
+    unsigned int nbGroups = 1; // number of groups to create
+    unsigned int minCount = 64; // minimum SM count for green context for group 0
+    printf("Obtaining SM resources from device...\n");
+    cuDeviceGetDevResource((CUdevice)0, &(ginfo->input), CU_DEV_RESOURCE_TYPE_SM);
+    printf("Total number of SMs: %u\n", ginfo->input.sm.smCount);
+
+    CUDA_DRV(cuDevSmResourceSplitByCount(
+            &(ginfo->resources[0]),   // first group
+            &nbGroups,
+            &(ginfo->input),
+            &(ginfo->resources[1]),   // remainder
+            0,
+            minCount
+    ));
+    printf("Resources split.\n");
+    for (int i=0; i<2; i++) {
+        printf("%d: %d SMs\n", i, (ginfo->resources[i]).sm.smCount);
+    }
+
+    printf("Generating descriptors\n");
+    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[0]), &(ginfo->resources[0]), 1)); // TODO: is 1 correct here?
+    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[1]), &(ginfo->resources[1]), 1));
+
+    printf("Creating green contexts...\n");
+    CUDA_DRV(cuGreenCtxCreate(&(ginfo->gctx[0]), ginfo->desc[0], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM));
+    printf("Green context A created.\n");
+
+    CUDA_DRV(cuGreenCtxCreate(&(ginfo->gctx[1]), ginfo->desc[1], (CUdevice)0, CU_GREEN_CTX_DEFAULT_STREAM));
+    printf("Green context B created.\n");
+
+    CUcontext main_ctx;
+    CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, ginfo->gctx[0]));
+    CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    printf("Set 0 ok.\n");
+
+    printf("Creating and associating streams to the green context\n");
+    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0)); // TODO: check 0 here
+    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[1]), ginfo->gctx[1], CU_STREAM_NON_BLOCKING, 0));
+    printf("Streams successfully created and associated\n");
+
+
+}
+
+extern "C" void* get_stream(int idx, GlobalContextInfo* info)
+{
+    return info->streams[idx];
+}
+
+extern "C" void sync_stream(int idx, GlobalContextInfo* info)
+{
+    CUDACHECK(cudaStreamSynchronize(info->streams[idx]));
+}
+
+extern "C" GlobalContextInfo* init(bool use_gcontext)
+{
+    GlobalContextInfo* ginfo = (GlobalContextInfo*)malloc(sizeof(GlobalContextInfo));
+    if (use_gcontext) {
+        initialize_green_contexts(ginfo);
+        ginfo->has_gcontext = true;
+    }
+    else {
+        CUDACHECK(cudaStreamCreateWithFlags(&(ginfo->streams[0]), cudaStreamNonBlocking));
+        CUDACHECK(cudaStreamCreateWithFlags(&(ginfo->streams[1]), cudaStreamNonBlocking));
+        ginfo->has_gcontext = false;
+    }
+    return ginfo;
+}
+
+extern "C" CopyKernelData* init_copy_memory(int num_elems, GlobalContextInfo* info, int idx)
+{
+    cudaStream_t stream = info->streams[idx];
+    if (info->has_gcontext) {
+        CUcontext main_ctx;
+        CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, info->gctx[idx]));
+        CUDA_DRV(cuCtxSetCurrent(main_ctx));
+        printf("Set %d main context ok.\n", idx);
+    }
     float *in, *d_in, *d_out;
 
     size_t size_bytes = num_elems * sizeof(float);
@@ -184,8 +300,6 @@ extern "C" CopyKernelData* init_copy_memory(int num_elems)
     CUDACHECK(cudaMalloc(&d_in, size_bytes));
     CUDACHECK(cudaMalloc(&d_out, size_bytes));
 
-    CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-
     CUDACHECK(cudaMemcpyAsync(d_in, in, size_bytes, cudaMemcpyHostToDevice, stream));
 
     free(in);
@@ -198,11 +312,18 @@ extern "C" CopyKernelData* init_copy_memory(int num_elems)
     return cpd;
 }
 
-extern "C" ComputeKernelData* init_compute_memory(int num_elems)
+extern "C" ComputeKernelData* init_compute_memory(int num_elems, GlobalContextInfo* info, int idx)
 {
-    cudaStream_t stream;
     float *a, *b, *d_a, *d_b, *d_c;
+    if (info->has_gcontext) {
+        CUcontext main_ctx;
+        CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, info->gctx[idx]));
+        CUDA_DRV(cuCtxSetCurrent(main_ctx));
+        printf("Set %d main context ok.\n", idx);
+    }
+    cudaStream_t stream = info->streams[idx];
 
+    printf("num_elems is %d\n", num_elems);
     size_t size_bytes = num_elems * sizeof(float);
 
     a = (float *)malloc(size_bytes);
@@ -218,8 +339,6 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     CUDACHECK(cudaMalloc(&d_b, size_bytes));
     CUDACHECK(cudaMalloc(&d_c, size_bytes));
 
-    CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-
     CUDACHECK(cudaMemcpyAsync(d_a, a, size_bytes, cudaMemcpyHostToDevice, stream));
     CUDACHECK(cudaMemcpyAsync(d_b, b, size_bytes, cudaMemcpyHostToDevice, stream));
 
@@ -231,6 +350,10 @@ extern "C" ComputeKernelData* init_compute_memory(int num_elems)
     ckd->d_b = d_b;
     ckd->d_c = d_c;
     ckd->stream = stream;
+
+    struct cudaDeviceProp devProp;
+    cudaGetDeviceProperties(&devProp, 0);
+    printf("cudaDevAttrMultiProcessorCount: %d\n\n", devProp.multiProcessorCount);
 
     return ckd;
 }
@@ -283,7 +406,7 @@ extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads
     //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
     interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
     CUDACHECK(cudaDeviceSynchronize()); // seperate process
-    printf("AFTER RUNNING\n");
+    //printf("AFTER RUNNING\n");
 }
 
 

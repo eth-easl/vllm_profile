@@ -6,24 +6,13 @@ NUM_TOKENS=10
 PROMPT_SIZE=1000
 PROFILE_TYPE=decode
 
-MPS_PERC=50
+NUM_REQUESTS=10
 INTER_FILE="inter_sm/comp_kernel_config.json"
 RESULTS="inter_sm/results_comp"
+NSYS_FILE="output"
+PLOTS="inter_sm/plots"
 
-NSYS_FILE="output_comp_1_512_3"
-
-echo "------------------------------------"
-echo "Starting MPS"
-export CUDA_VISIBLE_DEVICES=0
-export CUDA_MPS_PIPE_DIRECTORY=/tmp/nvidia-mps # Select a location that’s accessible to the given $UID
-export CUDA_MPS_LOG_DIRECTORY=/tmp/nvidia-log # Select a location that’s accessible to the given $UID
-nvidia-cuda-mps-control -d
-
-function cleanup() {
-    echo "Shutting down MPS control daemon..."
-    echo quit | nvidia-cuda-mps-control
-    echo "MPS control daemon shut down."
-}
+TB_SIZES=(0 34 68 102 136)
 
 # nsys profile \
 #     -w true \
@@ -32,12 +21,23 @@ function cleanup() {
 #     --cuda-graph-trace node \
 #     --force-overwrite true \
 #     -o "$NSYS_FILE".nsys-rep \
-CUDA_MPS_ACTIVE_THREAD_PERCENTAGE=50 python3 inter_sm/mps_test.py \
-            --model $MODEL \
-            --profile $PROFILE_TYPE \
-            --prompt_size $PROMPT_SIZE \
-            --num_tokens $NUM_TOKENS \
-            --batch_size $BATCH_SIZE \
-            --mps $MPS_PERC \
-            --interference_config_json $INTER_FILE \
-            --inter_tb 1
+
+mkdir -p $RESULTS
+mkdir -p $PLOTS
+
+# for tb in "${TB_SIZES[@]}"
+# do
+#     echo "$tb"
+#     python3 inter_sm/gcontext_test.py \
+#             --model $MODEL \
+#             --profile $PROFILE_TYPE \
+#             --prompt_size $PROMPT_SIZE \
+#             --num_tokens $NUM_TOKENS \
+#             --batch_size $BATCH_SIZE \
+#             --num_requests $NUM_REQUESTS \
+#             --interference_config_json $INTER_FILE \
+#             --inter_tb $tb \
+#             --inter_decode > "$RESULTS/output_comp_$tb.txt"
+# done
+
+python inter_sm/process_results.py --output_dir $RESULTS --fig_path $PLOTS/comp.png --num_tokens $NUM_TOKENS --vary_grid

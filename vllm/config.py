@@ -3914,7 +3914,18 @@ class InterferenceConfig:
     """
     Interference during decode
     """
-
+    num_requests: int = 0
+    """
+    Number of LLM requests
+    """
+    intra_sm: bool = False
+    """
+    Intra-sm interference
+    """
+    inter_sm: bool = False
+    """
+    Inter-sm interference
+    """
 
 
 @dataclass

@@ -4,7 +4,7 @@ export CUDA_VISIBLE_DEVICES=3
 
 MODEL=gemma-1b
 MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/compute_config.json
+INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
 
 PROFILE_TYPE=decode
 NUM_TOKENS=2
@@ -16,7 +16,7 @@ NUM_ITRS=10
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 4 8; do
+for BATCH_SIZE in 1 8; do
     for PROMPT_SIZE in 100 1000; do
         for comp_inter_kernel in iso fma_fp32_ilp2 fma_fp32_ilp4; do
             echo "Running with compute_inter_kernel: $comp_inter_kernel"

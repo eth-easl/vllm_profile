@@ -8,7 +8,7 @@ MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--go
 NUM_TOKENS=10
 NUM_WARMUPS=5
 PROFILE_TYPE=full
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/vllm/interference/compute_config.json
+INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
 
 # make sure that we run full model, set num_hidden_layers to 26
 jq --argjson name 26 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
