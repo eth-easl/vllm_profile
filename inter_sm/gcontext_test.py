@@ -51,7 +51,7 @@ def run_inference(args):
         profile_prefill=(args.profile=="prefill"),
         profile_decode=(args.profile=="decode"),
         profile_full=(args.profile=="full"),
-        profile_step_start=(args.num_tokens+1),
+        profile_step_start=args.num_warmup*(args.num_tokens+1),
         interference_config_json=args.interference_config_json,
         inter_prefill=args.inter_prefill,
         inter_decode=args.inter_decode,
