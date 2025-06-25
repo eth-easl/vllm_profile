@@ -15,8 +15,11 @@ import torch
 
 model_names = {
     "llama": "meta-llama/Llama-3.1-8B",
+    "llama-70b": "meta-llama/Llama-3.3-70B-Instruct",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
+    "qwen-32b": "Qwen/Qwen3-32B",
+    "qwen-14b": "Qwen/Qwen3-14B",
     "gemma-1b": "google/gemma-3-1b-it",
     "gemma-9b": "gogole/gemma-2-9b-it",
     "gemma-4b": "google/gemma-3-4b-it",
