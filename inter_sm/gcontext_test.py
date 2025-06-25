@@ -19,7 +19,7 @@ from vllm.interference.inter_funcs import CopyKernel, ComputeKernel, kernel_name
 
 
 model_names = {
-    "llama": "/scratch/fstrati/models/hub/models--meta-llama--Llama-3.1-8B/snapshots/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/", #"meta-llama/Llama-3.1-8B",
+    "llama": "meta-llama/Llama-3.1-8B",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
     "gemma-9b": "gogole/gemma-2-9b-it",
@@ -47,7 +47,7 @@ def run_inference(args):
         max_num_batched_tokens=max(args.batch_size*args.prompt_size, 2048), # TODO
         max_model_len=max(args.batch_size*args.prompt_size, 2048),
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.95,
+        gpu_memory_utilization=0.9,
         profile_prefill=(args.profile=="prefill"),
         profile_decode=(args.profile=="decode"),
         profile_full=(args.profile=="full"),

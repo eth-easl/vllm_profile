@@ -71,7 +71,7 @@ def inter_thread(inter_config, data, barrier, idx):
     init_args.pop("use_gcontexts")
     run_args = inter_config.run_args
     init_args["global_data"] = data
-    init_args["idx"] = 1
+    init_args["idx"] = idx
     inter_class = inter_config.interference_class(**init_args)
 
     inter_class.run(**run_args)
@@ -1145,6 +1145,26 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
             return EMPTY_MODEL_RUNNER_OUTPUT
 
+        # run interference kernel
+        if self.inter_config:
+            # decode-only
+            if (self.inter_config.inter_decode and (self.start_at_next)):
+                if self.inter_config.inter_sm:
+                    print(f"********* Before barrier")
+                    self.barrier.wait()
+                    self.start_at_next = False
+                elif self.inter_config.intra_sm:
+                    print(f"*********** Call run!")
+                    self.inter_class.run(**(self.run_args))
+                self.inter_started = True
+
+        if (
+            (not self.inter_started)
+            or
+            (self.inter_config and self.inter_config.intra_sm)
+        ):
+            self.start_at_next = True
+
         # Prepare the decoder inputs.
         attn_metadata, logits_indices, spec_decode_metadata = (
             self._prepare_inputs(scheduler_output))
@@ -1216,25 +1236,6 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 for k, v in self.intermediate_tensors.items()
             })
 
-        # run interference kernel
-        if self.inter_config:
-            # decode-only
-            if (self.inter_config.inter_decode and (self.start_at_next)):
-                if self.inter_config.inter_sm:
-                    print(f"********* Before barrier")
-                    self.barrier.wait()
-                    self.start_at_next = False
-                elif self.inter_config.intra_sm:
-                    print(f"*********** Call run!")
-                    self.inter_class.run(**(self.run_args))
-                self.inter_started = True
-
-        if (
-            (not self.inter_started)
-            or
-            (self.inter_config and self.inter_config.intra_sm)
-        ):
-            self.start_at_next = True
 
         # Run the decoder.
         # Use persistent buffers for CUDA graphs.
