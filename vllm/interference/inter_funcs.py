@@ -6,6 +6,7 @@ class SleepKernelData(ctypes.Structure):
     _fields_ = [
         ("stream", ctypes.c_void_p),
     ]
+
 class ComputeKernelData(ctypes.Structure):
     _fields_ = [
         ("d_a", ctypes.c_void_p),
@@ -162,9 +163,47 @@ class CopyKernel:
             self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs
         )
 
+class SharedMemCopyKernel:
+    def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
+        self.lib = ctypes.CDLL(shared_lib)
+
+        # set method header from init compute memory function
+        self.lib.init_copy_memory.argtypes = [
+            ctypes.c_int,
+            ctypes.POINTER(GlobalContextInfo),
+            ctypes.c_int
+        ]
+        self.lib.init_copy_memory.restype = ctypes.POINTER(CopyKernelData)
+
+        # set method header of the compute kernel function
+        self.lib.run_shared_mem_copy_kernel.argtypes = [
+            ctypes.POINTER(CopyKernelData),
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_longlong
+        ]
+        self.lib.run_copy_kernel.restype = None
+
+        # set method of the free compute memory functions
+        self.lib.free_copy_memory.argtypes = [
+            ctypes.POINTER(CopyKernelData)
+        ]
+        self.lib.free_copy_memory.restype = None
+
+        # initialize input data and move it to device
+        self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
+
+    def run(
+        self, num_tb: int, num_threads_per_block: int, dynamic_shared_mem: int, stride: int, num_itrs: int
+    ) -> None:
+        self.lib.run_shared_mem_copy_kernel(
+            self.copy_kernel_data, num_tb, num_threads_per_block, dynamic_shared_mem, stride, num_itrs
+        )
 
 kernel_name_dict = {
     "ComputeKernel": ComputeKernel,
     "CopyKernel": CopyKernel,
+    "SharedMemCopyKernel": SharedMemCopyKernel,
     "SleepKernel": SleepKernel
 }

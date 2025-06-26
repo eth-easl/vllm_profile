@@ -146,10 +146,26 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
             out[i] = in[i];
         }
     }
-    //  for (long long i = 0; i < num_itr; ++i)
-    // {
-    //     asm volatile("nanosleep.u32 1000;");
-    // }
+}
+
+
+__global__ void shared_mem_copy_kernel(float *in, float *out, int stride, long long num_itr)
+{
+    // we copy within shared memory, and use the stride to create bank-based conflicts
+    // need to use dynamic shared memory, as compiler optimizes static shared memory away
+    extern __shared__ float s_in[];
+    extern __shared__ float s_out[];
+
+    int idx = (threadIdx.x % 32) * stride; // create stride-based bank conflict
+
+    s_in[idx] = in[idx];
+
+    for (long long i = 0; i < num_itr; i++)
+    {
+        s_out[idx] = s_in[idx];
+    }
+
+    out[idx] = s_in[idx];
 }
 
 
@@ -401,12 +417,14 @@ extern "C" void run_compute_kernel(const char* kernel_name, ComputeKernelData* c
 
 extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
 {
-    printf("BEFORE RUNNING\n");
-
-    //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
     interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
-    CUDACHECK(cudaDeviceSynchronize()); // seperate process
-    //printf("AFTER RUNNING\n");
+    CUDACHECK(cudaDeviceSynchronize());
+}
+
+extern "C" void run_shared_mem_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, int dynamic_shared_mem, int stride, long long num_itrs)
+{
+    CUDACHECK(cudaFuncSetAttribute(shared_mem_copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
+    shared_mem_copy_kernel<<<num_tb, num_threads_per_tb, dynamic_shared_mem, ckd->stream>>>(ckd->d_in, ckd->d_out, stride, num_itrs);
 }
 
 
