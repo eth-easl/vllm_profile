@@ -14,7 +14,7 @@ from vllm.inputs import PromptType
 import torch
 
 model_names = {
-    "llama": "meta-llama/Llama-3.1-8B",
+    "llama": "meta-llama/Llama-3.1-8B-Instruct",
     "llama-70b": "meta-llama/Llama-3.3-70B-Instruct",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
