@@ -80,7 +80,7 @@ def inter_thread(inter_config, data, barrier, idx):
     barrier.wait()
     for i in range(inter_config.num_requests):
         barrier.wait()
-        print(f"----------- Launch new kernel, with index {i}")
+        #print(f"----------- Launch new kernel, with index {i}")
         inter_class.run(**run_args)
     torch.cuda.synchronize()
     print(f"------------ Exiting!")
@@ -1152,6 +1152,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 if self.inter_config.inter_sm:
                     print(f"********* Before barrier")
                     self.barrier.wait()
+                    time.sleep(0.01)
                     self.start_at_next = False
                 elif self.inter_config.intra_sm:
                     print(f"*********** Call run!")
