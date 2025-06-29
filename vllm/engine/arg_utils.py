@@ -398,6 +398,7 @@ class EngineArgs:
     profile_full: bool = False
     profile_step_start: int = 0
     step_time_queue: Queue = None
+    gctx_config: Optional[Dict[str, Any]] = None
 
 
     inter_prefill: bool = InterferenceConfig.inter_prefill
@@ -935,6 +936,7 @@ class EngineArgs:
             profile_full=self.profile_full,
             profile_step_start=self.profile_step_start,
             step_time_queue=self.step_time_queue,
+            gctx_config=self.gctx_config,
         )
 
     def create_load_config(self) -> LoadConfig:

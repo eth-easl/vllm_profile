@@ -51,7 +51,6 @@ from vllm.v1.worker.lora_model_runner_mixin import LoRAModelRunnerMixin
 
 from .utils import (gather_mm_placeholders, sanity_check_mm_encoder_outputs,
                     scatter_mm_placeholders)
-from vllm.interference.inter_funcs import GlobalData
 import threading
 
 
@@ -133,40 +132,69 @@ class GPUModelRunner(LoRAModelRunnerMixin):
 
         # Interference stream
         self.inter_config = self.vllm_config.inter_config
+
+        self.gctx_config: dict = self.vllm_config.model_config.gctx_config
+        self.new_stream = None # FIXME: this can possibly be removed, no idea
+        
+        # time.sleep(1)
+        if self.gctx_config is not None:
+            print("GCTX config defined, setting settings")
+            gctx_base_path = self.gctx_config.get("lib_base_path")
+
+            from importlib.machinery import SourceFileLoader
+            gctx = SourceFileLoader("gctx", os.path.join(gctx_base_path, "gctx.py")).load_module()
+            # import green_contexts.libgctx.gctx as gctx
+
+            # gctx.test_func(os.path.join(gctx_base_path, gctx.LIB_SUBPATH))
+
+            gctx_split = gctx.GctxSplit(
+                lib_gctx_kernels = os.path.join(gctx_base_path, gctx.LIB_SUBPATH),
+                use_gctx = True,
+                sm_count_a = self.gctx_config.get("sm_count"),
+                init_device = True,
+            )
+
+            gctx_split.set_current_ctx(0)
+            self.new_stream = gctx_split.get_stream_ptr(0)
+            torch.cuda.set_stream(
+                torch.cuda.get_stream_from_external(self.new_stream)
+            )
+
+            print("GCTX split set up")
+
         self.barrier = None
         self.inter_thread = None
         self.inter_started = False
         self.start_at_next = False
-        self.new_stream = None
         self.run_args = None
 
-        if self.inter_config:
-            init_args = self.inter_config.init_args
-            self.data = GlobalData(
-                init_args["shared_lib"],
-                init_args["use_gcontexts"],
-            )
-            # this will be for vllm
-            self.new_stream = torch.cuda.get_stream_from_external(
-                self.data.get_stream_ptr(0)
-            )
-            torch.cuda.set_stream(self.new_stream)
+        # if self.inter_config:
+        #     init_args = self.inter_config.init_args
+        #     self.data = GlobalData(
+        #         init_args["shared_lib"],
+        #         init_args["use_gcontexts"],
+        #     )
+        #     # this will be for vllm
+        #     self.new_stream = torch.cuda.get_stream_from_external(
+        #         self.data.get_stream_ptr(0)
+        #     )
+        #     torch.cuda.set_stream(self.new_stream)
 
-            # this is for interference
-            if self.inter_config.inter_sm:
-                self.barrier = threading.Barrier(2)
-                self.inter_thread = threading.Thread(target=inter_thread, args=(
-                    self.inter_config, self.data, self.barrier, 1,))
-                self.inter_thread.start()
-                self.barrier.wait()
-            elif self.inter_config.intra_sm:
-                init_args.pop("use_gcontexts")
-                init_args["global_data"] = self.data
-                init_args["idx"] = 1
-                self.inter_class = self.inter_config.interference_class(
-                    **init_args
-                )
-                self.run_args = self.inter_config.run_args
+        #     # this is for interference
+        #     if self.inter_config.inter_sm:
+        #         self.barrier = threading.Barrier(2)
+        #         self.inter_thread = threading.Thread(target=inter_thread, args=(
+        #             self.inter_config, self.data, self.barrier, 1,))
+        #         self.inter_thread.start()
+        #         self.barrier.wait()
+        #     elif self.inter_config.intra_sm:
+        #         init_args.pop("use_gcontexts")
+        #         init_args["global_data"] = self.data
+        #         init_args["idx"] = 1
+        #         self.inter_class = self.inter_config.interference_class(
+        #             **init_args
+        #         )
+        #         self.run_args = self.inter_config.run_args
 
         # NOTE(woosuk): sliding_window is None for models with interleaved
         # attention. Use interleaved_sliding_window instead.

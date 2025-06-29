@@ -409,6 +409,9 @@ class ModelConfig:
     """ Step to start profiling from. If no warmup, set to 0. If you want to profile after warmup, set to warmup*num_tokens """
     step_time_queue: Queue = None
     """ Queue to push gpu worker step times to """
+    gctx_config: dict[str, Any] = None
+    """ Config for gctx stuff """
+
 
 
     def compute_hash(self) -> str:
@@ -3930,7 +3933,6 @@ class InterferenceConfig:
     """
     Inter-sm interference
     """
-
 
 @dataclass
 class VllmConfig:
