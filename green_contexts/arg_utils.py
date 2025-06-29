@@ -4,7 +4,7 @@ import os
 def add_inference_args(parser: argparse.ArgumentParser):
     """Add all inference-related arguments to the given parser."""
     parser.add_argument("--model", type=str, default="llama", help="model to run")
-    parser.add_argument("--num-tokens", type=int, default=5, help="Number of tokens to generate")
+    parser.add_argument("--num-tokens", type=int, default=100, help="Number of tokens to generate")
     parser.add_argument("--prompt-size", type=int, default=1000, help="Number of tokens in the prompt")
     parser.add_argument("--batch-size", type=int, default=1, help="Batch size used for serving")
     parser.add_argument("--num-warmup", type=int, default=2, help="Number of warmup steps")
@@ -14,7 +14,9 @@ def add_inference_args(parser: argparse.ArgumentParser):
     return parser
 
 def create_inference_parser():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
     return add_inference_args(parser)
 
 def has_interference(args: argparse.Namespace):
