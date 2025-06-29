@@ -18,11 +18,14 @@ extern "C" GctxSplit* newGctxSplit(bool useGctx, unsigned int smCountA, bool ini
 }
 
 extern "C" void initGctxSplit(GctxSplit* gctxSplit, bool useGctx, unsigned int smCountA, bool initDevice) {
-    
-    if (initDevice) 
-        cudaInitDevice(0, 0, 0);
 
-    cuDeviceGetDevResource((CUdevice)0, &(gctxSplit->input), CU_DEV_RESOURCE_TYPE_SM);
+    
+    if (initDevice) {
+        cudaInitDevice(0, 0, 0);
+        printf("Initialized CUDA device\n");
+    }
+    
+    CUDA_DRV(cuDeviceGetDevResource((CUdevice) 0, &(gctxSplit->input), CU_DEV_RESOURCE_TYPE_SM));
     printf("Total number of SMs: %u\n", gctxSplit->input.sm.smCount);
     
     if (useGctx) {
@@ -59,18 +62,18 @@ extern "C" void initGctxSplit(GctxSplit* gctxSplit, bool useGctx, unsigned int s
     return;
 }
 
-extern "C" void setCurrentCtx(GctxSplit* gctxSplit, int idx) {
+extern "C" void setCurrentCtx(GctxSplit* gctxSplit, unsigned int idx) {
     CUcontext main_ctx;
     CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gctxSplit->gctx[idx]));
     CUDA_DRV(cuCtxSetCurrent(main_ctx));
 }
 
-extern "C" cudaStream_t getStream(GctxSplit* gctxSplit, int idx)
+extern "C" cudaStream_t getStream(GctxSplit* gctxSplit, unsigned int idx)
 {
     return gctxSplit->streams[idx];
 }
 
-extern "C" void syncStream(GctxSplit* gctxSplit, int idx)
+extern "C" void syncStream(GctxSplit* gctxSplit, unsigned int idx)
 {
     CUDACHECK(cudaStreamSynchronize(gctxSplit->streams[idx]));
 }

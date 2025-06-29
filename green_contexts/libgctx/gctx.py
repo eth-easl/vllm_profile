@@ -1,5 +1,7 @@
 import ctypes
 
+LIB_SUBPATH = "build/libgctx_interference.so"
+
 class GctxSplitStruct(ctypes.Structure):
     _fields_ = [
         ("input", ctypes.c_void_p),

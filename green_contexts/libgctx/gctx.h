@@ -16,6 +16,6 @@ extern "C" {
 extern "C" GctxSplit* newGctxSplit(bool useGctx, unsigned int smCountA, bool initDevice);
 extern "C" void initGctxSplit(GctxSplit* gctxSplit, bool useGctx, unsigned int smCountA, bool initDevice);
 
-extern "C" void setCurrentCtx(GctxSplit* gctxSplit, int idx);
-extern "C" cudaStream_t getStream(GctxSplit* gctxSplit, int idx);
-extern "C" void syncStream(GctxSplit* gctxSplit, int idx);
+extern "C" void setCurrentCtx(GctxSplit* gctxSplit, unsigned int idx);
+extern "C" cudaStream_t getStream(GctxSplit* gctxSplit, unsigned int idx);
+extern "C" void syncStream(GctxSplit* gctxSplit, unsigned int idx);
