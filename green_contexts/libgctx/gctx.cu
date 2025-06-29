@@ -8,6 +8,15 @@
 
 #include "helpers.h"
 
+extern "C" GctxSplit* newGctxSplit(bool useGctx, unsigned int smCountA, bool initDevice) {
+    GctxSplit* gctxSplit = (GctxSplit *) calloc(1, sizeof(GctxSplit));
+    assert(gctxSplit);
+
+    initGctxSplit(gctxSplit, useGctx, smCountA, initDevice);
+
+    return gctxSplit;
+}
+
 extern "C" void initGctxSplit(GctxSplit* gctxSplit, bool useGctx, unsigned int smCountA, bool initDevice) {
     
     if (initDevice) 

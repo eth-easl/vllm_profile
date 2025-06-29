@@ -13,17 +13,14 @@ class GctxSplit:
     def __init__(self, lib_gctx_kernels: str, use_gctx: bool, sm_count_a: int, init_device: bool):
         self.lib = ctypes.CDLL(lib_gctx_kernels)
 
-        self.lib.initGctxSplit.argtypes = [
-            ctypes.POINTER(GctxSplitStruct),
+        self.lib.newGctxSplit.argtypes = [
             ctypes.c_bool,
             ctypes.c_uint,
             ctypes.c_bool,
         ]
-        self.lib.initGctxSplit.restype = None
+        self.lib.newGctxSplit.restype = ctypes.POINTER(GctxSplitStruct)
 
-        self.gctx_split = GctxSplitStruct()
-        
-        self.lib.initGctxSplit(ctypes.byref(self.gctx_split), use_gctx, sm_count_a, init_device)
+        self.gctx_split = self.lib.newGctxSplit(use_gctx, sm_count_a, init_device)
 
     def set_current_ctx(self, idx: int):
         self.lib.setCurrentCtx.argtypes = [

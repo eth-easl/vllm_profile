@@ -13,6 +13,7 @@ extern "C" {
     };
 }
 
+extern "C" GctxSplit* newGctxSplit(bool useGctx, unsigned int smCountA, bool initDevice);
 extern "C" void initGctxSplit(GctxSplit* gctxSplit, bool useGctx, unsigned int smCountA, bool initDevice);
 
 extern "C" void setCurrentCtx(GctxSplit* gctxSplit, int idx);
