@@ -2,26 +2,8 @@
 #include <cuda_runtime.h>
 #include <cuda.h>
 #include <cstring>  // for strcmp
-
-#define CUDACHECK(cmd) \
-    do \
-    { \
-        cudaError_t e = cmd; \
-        if (e != cudaSuccess) \
-        { \
-            printf("Failed: Cuda error %s:%d '%s'\n", __FILE__, __LINE__, cudaGetErrorString(e)); \
-            exit(1); \
-        } \
-    } while (0)
-
-#define CUDA_DRV(call) \
-    do { \
-        CUresult _status = (call); \
-        if ( CUDA_SUCCESS != _status) { \
-            printf("Failed: Cuda error %s:%d '%d'\n", __FILE__, __LINE__, _status); \
-            exit(1); \
-        } \
-    } while (0)
+#include "helpers.h"
+#include "interference_kernels.h"
 
 __device__ uint get_smid(void) {
 
@@ -30,90 +12,19 @@ __device__ uint get_smid(void) {
     return ret;
 }
 
-extern "C" {
-    struct GctxContextsInfo{
-        CUdevResource input;
-        CUdevResource resources[2];
-        CUdevResourceDesc desc[2];
-        CUgreenCtx gctx[2];
-        cudaStream_t streams[2];
-        bool hasGctx;
-    };
-}
+// extern "C" GctxContextsInfo* init(bool useGctx, unsigned int smCountA)
+// {
+//     GctxContextsInfo* gInfo = (GctxContextsInfo*) calloc(1, sizeof(GctxContextsInfo));
+//     if (useGctx) {
+//         initializeGreenContexts(gInfo, smCountA);
+//     }
+//     else {
+//         CUDACHECK(cudaStreamCreateWithFlags(&(gInfo->streams[0]), cudaStreamNonBlocking));
+//         CUDACHECK(cudaStreamCreateWithFlags(&(gInfo->streams[1]), cudaStreamNonBlocking));
+//     }
 
-void initializeGreenContexts(GctxContextsInfo* gInfo, unsigned int smCountA)
-{
-    
-    cudaInitDevice(0, 0, 0); // TODO: possibly remove?
-
-    
-    printf("Obtaining SM resources from device...\n");
-    cuDeviceGetDevResource((CUdevice)0, &(gInfo->input), CU_DEV_RESOURCE_TYPE_SM);
-    printf("Total number of SMs: %u\n", gInfo->input.sm.smCount);
-    
-    unsigned int nbGroups = 1; // number of groups to create
-    CUDA_DRV(cuDevSmResourceSplitByCount(
-            &(gInfo->resources[0]),   // first group
-            &nbGroups,
-            &(gInfo->input),
-            &(gInfo->resources[1]),   // remainder
-            0,
-            smCountA
-    ));
-
-    printf("Resources split.\n");
-    for (int i=0; i<2; i++) {
-        printf("%d: %d SMs\n", i, (gInfo->resources[i]).sm.smCount);
-    }
-
-    printf("Generating descriptors\n");
-    CUDA_DRV(cuDevResourceGenerateDesc(&(gInfo->desc[0]), &(gInfo->resources[0]), 1)); // TODO: is 1 correct here?
-    CUDA_DRV(cuDevResourceGenerateDesc(&(gInfo->desc[1]), &(gInfo->resources[1]), 1));
-
-    printf("Creating green contexts...\n");
-    CUDA_DRV(cuGreenCtxCreate(&(gInfo->gctx[0]), gInfo->desc[0], (CUdevice) 0, CU_GREEN_CTX_DEFAULT_STREAM));
-    printf("Green context A created.\n");
-
-    CUDA_DRV(cuGreenCtxCreate(&(gInfo->gctx[1]), gInfo->desc[1], (CUdevice) 0, CU_GREEN_CTX_DEFAULT_STREAM));
-    printf("Green context B created.\n");
-
-    // FIXME: why is this only for gctx[0]?
-    CUcontext main_ctx;
-    CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gInfo->gctx[0]));
-    CUDA_DRV(cuCtxSetCurrent(main_ctx));
-    printf("Set 0 ok.\n");
-
-    printf("Creating and associating streams to the green context\n");
-    CUDA_DRV(cuGreenCtxStreamCreate(&(gInfo->streams[0]), gInfo->gctx[0], CU_STREAM_NON_BLOCKING, 0)); // TODO: check 0 here
-    CUDA_DRV(cuGreenCtxStreamCreate(&(gInfo->streams[1]), gInfo->gctx[1], CU_STREAM_NON_BLOCKING, 0));
-    printf("Streams successfully created and associated\n");
-
-    gInfo->hasGctx = true;
-}
-
-extern "C" void* getStream(int idx, GctxContextsInfo* gInfo)
-{
-    return gInfo->streams[idx];
-}
-
-extern "C" void syncStream(int idx, GctxContextsInfo* gInfo)
-{
-    CUDACHECK(cudaStreamSynchronize(gInfo->streams[idx]));
-}
-
-extern "C" GctxContextsInfo* init(bool useGctx, unsigned int smCountA)
-{
-    GctxContextsInfo* gInfo = (GctxContextsInfo*) calloc(1, sizeof(GctxContextsInfo));
-    if (useGctx) {
-        initializeGreenContexts(gInfo, smCountA);
-    }
-    else {
-        CUDACHECK(cudaStreamCreateWithFlags(&(gInfo->streams[0]), cudaStreamNonBlocking));
-        CUDACHECK(cudaStreamCreateWithFlags(&(gInfo->streams[1]), cudaStreamNonBlocking));
-    }
-
-    return gInfo;
-}
+//     return gInfo;
+// }
 
 __global__ void sleep_kernel(long long num_itr)
 {
@@ -232,34 +143,6 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
     // }
 }
 
-
-extern "C"
-{
-    struct SleepKernelData{
-        cudaStream_t stream;
-    };
-}
-
-
-extern "C"
-{
-    struct ComputeKernelData{
-        float *d_a;
-        float *d_b;
-        float *d_c;
-        cudaStream_t stream;
-    };
-}
-
-
-extern "C" {
-    struct CopyKernelData{
-        float *d_in;
-        float *d_out;
-        cudaStream_t stream;
-    };
-}
-
 extern "C" SleepKernelData* init_sleep()
 {
     cudaStream_t stream;
@@ -272,15 +155,16 @@ extern "C" SleepKernelData* init_sleep()
 }
 
 
-extern "C" CopyKernelData* init_copy_memory(int num_elems, GctxContextsInfo* gInfo, int idx)
+extern "C" CopyKernelData* init_copy_memory(int num_elems, cudaStream_t stream)
 {
-    cudaStream_t stream = gInfo->streams[idx];
-    if (gInfo->hasGctx) {
-        CUcontext main_ctx;
-        CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gInfo->gctx[idx]));
-        CUDA_DRV(cuCtxSetCurrent(main_ctx));
-        printf("Set %d main context ok.\n", idx);
-    }
+    // cudaStream_t stream = gInfo->streams[idx];
+    // if (gInfo->hasGctx) {
+    //     CUcontext main_ctx;
+    //     CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gInfo->gctx[idx]));
+    //     CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    //     printf("Set %d main context ok.\n", idx);
+    // }
+
     float *in, *d_in, *d_out;
 
     size_t size_bytes = num_elems * sizeof(float);
@@ -307,16 +191,17 @@ extern "C" CopyKernelData* init_copy_memory(int num_elems, GctxContextsInfo* gIn
     return cpd;
 }
 
-extern "C" ComputeKernelData* init_compute_memory(int num_elems, GctxContextsInfo* gInfo, int idx)
+extern "C" ComputeKernelData* init_compute_memory(int num_elems, cudaStream_t stream)
 {
     float *a, *b, *d_a, *d_b, *d_c;
-    if (gInfo->hasGctx) {
-        CUcontext main_ctx;
-        CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gInfo->gctx[idx]));
-        CUDA_DRV(cuCtxSetCurrent(main_ctx));
-        printf("Set %d main context ok.\n", idx);
-    }
-    cudaStream_t stream = gInfo->streams[idx];
+
+    // if (gInfo->hasGctx) {
+    //     CUcontext main_ctx;
+    //     CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, gInfo->gctx[idx]));
+    //     CUDA_DRV(cuCtxSetCurrent(main_ctx));
+    //     printf("Set %d main context ok.\n", idx);
+    // }
+    // cudaStream_t stream = gInfo->streams[idx];
 
     printf("num_elems is %d\n", num_elems);
     size_t size_bytes = num_elems * sizeof(float);
