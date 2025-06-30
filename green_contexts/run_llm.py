@@ -48,25 +48,28 @@ def handle_queue(queue: Queue, out_path: str):
 
     if queue is not None:
 
-        if out_path is not None:
-            os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        try:
+            if out_path is not None:
+                os.makedirs(os.path.dirname(out_path), exist_ok=True)
 
-            with open(out_path, 'w') as file_out:
+                with open(out_path, 'w') as file_out:
+                    file_out.write(f"step_global,step_batch,time_ms\n")
+                    step_offset = None
+                    
+                    while (entry := queue.get(timeout=5)) != -1:
 
-                file_out.write(f"step_global,step_batch,time_ms\n")
-                step_offset = None
-                while not queue.empty():
+                        if step_offset is None:
+                            step_offset = entry[0]
+                        file_out.write(f"{entry[0]},{entry[0] - step_offset},{entry[1]}\n")
+                
+                print(f"Wrote step times to {out_path}")
+        
+            else:
+                while queue.get(timeout=5) != -1:
+                    _ = queue.get()
 
-                    entry=queue.get()
-                    if step_offset is None:
-                        step_offset = entry[0]
-                    file_out.write(f"{entry[0]},{entry[0] - step_offset},{entry[1]}\n")
-            
-            print(f"Wrote step times to {out_path}")
-       
-        else:
-            while not queue.empty():
-                _ = queue.get()
+        except TimeoutError as e:
+            print(f"WARNING: Queue did not contain end symbol (-1)")
 
 def run_iteration(
         i: int,

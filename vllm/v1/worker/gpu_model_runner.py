@@ -1176,6 +1176,9 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             self.inter_started = False
             self.start_at_next = False
 
+            if self.step_time_queue is not None:
+                self.step_time_queue.put(-1)
+
             return EMPTY_MODEL_RUNNER_OUTPUT
 
         # run interference kernel
