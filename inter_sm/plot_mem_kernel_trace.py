@@ -10,7 +10,9 @@ KERNEL_NAME="Kernel Name"
 START="Start (ms)"
 END="End (ms)"
 DURATION="Duration (ms)"
-IPC="L2 Hit Rate"#"sm__inst_issued.avg.per_cycle_active"
+MEM="DRAM Throughput"
+L2_Thr="L2 Cache Throughput"
+L2_Hit="L2 Hit Rate"
 
 interference_kernels = [
     "mul_fp32_ilp4",
@@ -21,6 +23,14 @@ interference_kernels = [
     "interf_copy_kernel",
     "sleep_kernel",
 ]
+
+#traces = ["iso",  "mem68"]
+#lats_order = ["mem136", "mem68", "mem34", "iso"]
+#lats_order = ["mem68"]
+
+traces = ["iso",  "l2_1048576", "l2_2097152"]
+#lats_order = ["1048576"]
+lats_order = [ "1048576", "2097152" , "iso"]
 
 def read_sqlite_trace(nsys_trace: str) -> list:
     conn = sqlite3.connect(nsys_trace)
@@ -54,7 +64,6 @@ def read_ncu(ncu_profile: str) -> pd.DataFrame:
 
 
 def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
-    lats_order = ["mem136", "mem68", "mem34", "iso"]
     num_kernels = len(list(lats.values())[0])
     x = range(num_kernels)
 
@@ -81,9 +90,11 @@ def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
 
 def plot_rel_slowdown_lats(ax, lats: dict):
     iso_lats = lats.pop("iso")
+    lats_order.remove("iso")
     num_kernels = len(iso_lats)
 
-    for lo in lats:
+    for lo in lats_order:
+        print(len(lats[lo]), len(iso_lats))
         rel_slowdown = np.array(lats[lo]) / np.array(iso_lats)
         ax.bar(range(num_kernels), rel_slowdown, label=lo)
 
@@ -97,14 +108,14 @@ def plot_rel_slowdown_lats(ax, lats: dict):
     ax.set_ylabel("Kernel Slowdown relative to iso")
 
 
-def plot_metric(ax, metric: list, bar: bool = False):
-    #label = "Memory Bandwidth \n Utilization [%]"
-    label = "L2 Hit Rate [%]"
+def plot_metric(ax, metric_name: str, metric: list, bar: bool = False, color="black"):
+    label = "Utilization [%]"
+    #label = "L2 Hit Rate [%]"
     x = range(len(metric))
     if bar:
-        ax.bar(x, metric, label=label, color="black", alpha=0.3)
+        ax.bar(x, metric, label=metric_name, color=color, alpha=0.3)
     else:
-        ax.plot(x, metric, label=label, color="black", linestyle="--", marker="o", markersize=3)
+        ax.plot(x, metric, label=metric_name, color=color, linestyle="--", marker="o", markersize=3)
     ax.set_ylabel(label)
 
 
@@ -118,8 +129,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # traces to plot, expected in sqlite format
-    traces = ["iso",  "mem34", "mem68", "mem136"]
-
     lats = {}
     for trace in traces:
         # read all the nsys traces and calculate median for each kernel
@@ -131,8 +140,14 @@ if __name__ == "__main__":
     decode_metrics_df = read_ncu(os.path.join(args.input_folder, "ncu_metrics.csv"))
     #print(decode_metrics_df[IPC])
     kernel_names = decode_metrics_df[KERNEL_NAME].tolist()
-    kernel_metric = decode_metrics_df[IPC].tolist()
-    kernel_metric = [float(x) for x in kernel_metric]
+    kernel_metric_mem = decode_metrics_df[MEM].tolist()
+    kernel_metric_mem = [float(x) for x in kernel_metric_mem]
+
+    kernel_metric_l2_hit = decode_metrics_df[L2_Hit].tolist()
+    kernel_metric_l2_hit = [float(x) for x in kernel_metric_l2_hit]
+
+    kernel_metric_l2_thr = decode_metrics_df[L2_Thr].tolist()
+    kernel_metric_l2_thr = [float(x) for x in kernel_metric_l2_thr]
 
     #print(kernel_metric)
 
@@ -142,11 +157,17 @@ if __name__ == "__main__":
 
     if args.rel_slowdown:
         plot_rel_slowdown_lats(lat_ax, lats)
-        plot_metric(metric_ax, kernel_metric, not args.bar)
+        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='grey')
+        plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar)
+        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='purple')
+
         plot_name = "rel_slowdown_lats.png"
     else:
         plot_abs_lats(lat_ax, lats, args.bar, args.log)
-        plot_metric(metric_ax, kernel_metric, not args.bar)
+        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='grey')
+        plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar)
+        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='purple')
+
         plot_name = "abs_lats" if not args.log else "abs_lats_log"
         plot_name = f"{plot_name}.png" if not args.bar else f"{plot_name}_bar.png"
 
@@ -157,8 +178,8 @@ if __name__ == "__main__":
     # adjust figure on left and make space for legend
     lat_handles, lat_labels = lat_ax.get_legend_handles_labels()
     met_handles, met_labels = metric_ax.get_legend_handles_labels()
-    handles = lat_handles #+ met_handles
-    labels = lat_labels #+ met_labels
+    handles = lat_handles + met_handles
+    labels = lat_labels + met_labels
     plt.legend(handles, labels, loc="center left", bbox_to_anchor=(1.1, 0.5))
 
     plt.title("LLAMA-3.1-8B Decode with single hidden layer")

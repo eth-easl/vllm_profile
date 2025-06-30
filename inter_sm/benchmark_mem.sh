@@ -5,6 +5,7 @@ BATCH_SIZE=16
 NUM_TOKENS=10
 PROMPT_SIZE=1000
 PROFILE_TYPE=decode
+MODEL_CONFIG_FILE=/scratch/fstrati/models/hub/models--meta-llama--Llama-3.1-8B/snapshots/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/config.json
 
 NUM_REQUESTS=10
 INTER_FILE="inter_sm/copy_kernel_config.json"
@@ -13,6 +14,9 @@ NSYS_FILE="output"
 PLOTS="inter_sm/plots"
 
 TB_SIZES=(0 34 68 102 136)
+
+jq --argjson name 32 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
+mv tmp.json "$MODEL_CONFIG_FILE"
 
 # nsys profile \
 #     -w true \

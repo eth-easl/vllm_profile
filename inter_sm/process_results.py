@@ -33,12 +33,14 @@ def get_data(directory, prefill_offset, num_excluded_steps):
 
     # make sure files are sorted
     for filename in os.listdir(directory):
-        var=int(filename.split("_")[-1].split(".")[0])
-        x_input_files.append([var, filename])
+        if "txt" in filename:
+            var=int(filename.split("_")[-1].split(".")[0])
+            x_input_files.append([var, filename])
     x_input_files.sort()
 
     for var, filename in x_input_files:
         input_file = os.path.join(directory, filename)
+        print(filename)
         value = get_token_time(input_file, prefill_offset, num_excluded_steps)
         vals.append(value)
         x_input.append(var)
@@ -46,13 +48,13 @@ def get_data(directory, prefill_offset, num_excluded_steps):
 
 
 def plot_data(data, x_input, fig_path, vary_grid=False, vary_floats=False):
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(15, 5))
 
     if vary_grid:
         ax.plot(x_input, data, marker='o')
         ax.set_xlabel("Number of Thread blocks in Interfering kernel", fontsize=fontsize)
     elif vary_floats:
-        x_input = [round(x*4/(1024*1024),3) for x in x_input]
+        x_input = [round(x*4/(1024*1024),3) if x%(1024*1024)!=0 else (x*4)//(1024*1024) for x in x_input]
         ax.plot(x_input, data, marker='o')
         ax.set_xscale('log', base=2)
         ax.set_xlabel("Input array size in Interfering kernel (MB)", fontsize=fontsize)
