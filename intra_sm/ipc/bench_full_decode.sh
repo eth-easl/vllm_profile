@@ -5,10 +5,10 @@ export CUDA_VISIBLE_DEVICES=3
 MODEL=gemma-1b
 MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
-NUM_TOKENS=10
+NUM_TOKENS=6
 NUM_WARMUPS=5
 PROFILE_TYPE=full
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
+INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/ipc/compute_config.json
 
 # make sure that we run full model, set num_hidden_layers to 26
 jq --argjson name 26 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
@@ -70,6 +70,10 @@ for BATCH_SIZE in 1 4 8; do
         done
 
         # plot result
-        python3 ../process_full_decode_results.py --input_dir "$OUTPUT_FOLDER" --ipc
+        python3 ../process_full_decode_results.py \
+            --input_dir "$OUTPUT_FOLDER" \
+            --offset "$NUM_TOKENS" \
+            --warmup_steps "$NUM_WARMUPS" \
+            --ipc
     done
 done

@@ -4,7 +4,7 @@ export CUDA_VISIBLE_DEVICES=3
 
 MODEL=gemma-1b
 MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
+INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/ipc/compute_config.json
 
 PROFILE_TYPE=decode
 NUM_TOKENS=2
