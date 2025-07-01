@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 fontsize = 14
 
-def get_token_time(filename, offset):
+def get_token_time(filename, offset, warmup_steps):
     values = []
     with open(filename, 'r') as f:
         for line in f:
@@ -18,14 +18,14 @@ def get_token_time(filename, offset):
                     values.append(value)
 
     print(values)
-    values = values[3:]
+    values = values[warmup_steps:]
     return np.percentile(values, 95)
 
-def get_data_mem(directory, configs):
+def get_data_mem(directory, configs, offset, warmup_steps):
     vals = []
     for conf in configs:
         input_file = os.path.join(directory, f"{conf}.txt")
-        value = get_token_time(input_file, 11)
+        value = get_token_time(input_file, offset, warmup_steps)
         vals.append(value)
         print(f"Directory: {directory}, Configuration: {conf}, TPOT [ms]: {value:.2f}")
     return vals
@@ -45,6 +45,8 @@ def plot_data_mem(data, output_dir: str, configs):
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input_dir", type=str, default="output/gemma-1b", help="Directory containing the result files")
+    parser.add_argument("--offset", type=int, default=10, help="Offset for the token time extraction")
+    parser.add_argument("--warmup_steps", type=int, default=3, help="Number of warmup steps to ignore in the token time extraction")
     parser.add_argument("--tb_scheduler", action="store_true", help="TB scheduler interference")
     parser.add_argument("--ipc", action="store_true", help="IPC interference")
     args = parser.parse_args()
@@ -56,5 +58,5 @@ if __name__=="__main__":
     else:
         raise ValueError("Please specify either --tb_scheduler or --ipc")
 
-    data = get_data_mem(args.input_dir, configs)
+    data = get_data_mem(args.input_dir, configs, args.offset+1, args.warmup_steps)
     plot_data_mem(data, args.input_dir, configs)

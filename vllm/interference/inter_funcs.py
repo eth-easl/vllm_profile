@@ -21,28 +21,6 @@ class CopyKernelData(ctypes.Structure):
         ("stream", ctypes.c_void_p),
     ]
 
-class SleepKernel:
-    def __init__(self, shared_lib: str, device: torch.device):
-        self.lib = ctypes.CDLL(shared_lib)
-
-        # set method header for init sleep kernel function
-        self.lib.init_sleep.argtypes = None
-        self.lib.init_sleep.restype = ctypes.POINTER(SleepKernelData)
-
-        # set method header for sleep kernel
-        self.lib.run_sleep_kernel.argtypes = [ctypes.POINTER(SleepKernelData), ctypes.c_longlong]
-        self.lib.run_sleep_kernel.restype = None
-
-        # set method for the free sleep kernel function
-        self.lib.free_sleep.argtypes = [ctypes.POINTER(SleepKernelData)]
-        self.lib.free_sleep.restype = None
-        
-        # initialize sleep kernel data
-        self.sleep_kernel_data = self.lib.init_sleep()
-    
-    def run(self, num_tb: int, num_threads_per_block: int, num_itrs: int) -> None:
-        self.lib.run_sleep_kernel(self.sleep_kernel_data, num_tb, num_threads_per_block, num_itrs)
-
 class GlobalContextInfo(ctypes.Structure):
     _fields_ = [
         ("input", ctypes.c_void_p),
@@ -51,7 +29,6 @@ class GlobalContextInfo(ctypes.Structure):
         ("gctx", ctypes.c_void_p),
         ("streams", ctypes.c_void_p),
     ]
-
 
 class GlobalData:
     def __init__(self, shared_lib: str, use_gcontexts: bool):
@@ -78,6 +55,31 @@ class GlobalData:
         ]
         self.lib.sync_stream.restype = None
         self.lib.sync_stream(idx, self.global_context_info)
+
+class SleepKernel:
+    def __init__(self, shared_lib: str, global_data: GlobalData, idx: int):
+        self.lib = ctypes.CDLL(shared_lib)
+
+        # set method header for init sleep kernel function
+        self.lib.init_sleep.argtypes = [
+            ctypes.POINTER(GlobalContextInfo),
+            ctypes.c_int
+        ]
+        self.lib.init_sleep.restype = ctypes.POINTER(SleepKernelData)
+
+        # set method header for sleep kernel
+        self.lib.run_sleep_kernel.argtypes = [ctypes.POINTER(SleepKernelData), ctypes.c_longlong]
+        self.lib.run_sleep_kernel.restype = None
+
+        # set method for the free sleep kernel function
+        self.lib.free_sleep.argtypes = [ctypes.POINTER(SleepKernelData)]
+        self.lib.free_sleep.restype = None
+        
+        # initialize sleep kernel data
+        self.sleep_kernel_data = self.lib.init_sleep(global_data.global_context_info, idx)
+    
+    def run(self, num_tb: int, num_threads_per_block: int, num_itrs: int) -> None:
+        self.lib.run_sleep_kernel(self.sleep_kernel_data, num_tb, num_threads_per_block, num_itrs)
 
 class ComputeKernel:
     def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):

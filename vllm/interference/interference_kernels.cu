@@ -192,18 +192,6 @@ extern "C" {
 }
 
 
-extern "C" SleepKernelData* init_sleep()
-{
-    cudaStream_t stream;
-    CUDACHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-
-    SleepKernelData* skd = (SleepKernelData*)malloc(sizeof(SleepKernelData));
-    skd->stream = stream;
-
-    return skd;
-}
-
-
 void initialize_green_contexts(GlobalContextInfo* ginfo)
 {
 
@@ -275,6 +263,22 @@ extern "C" GlobalContextInfo* init(bool use_gcontext)
         ginfo->has_gcontext = false;
     }
     return ginfo;
+}
+
+extern "C" SleepKernelData* init_sleep(GlobalContextInfo* info, int idx)
+{
+    cudaStream_t stream = info->streams[idx];
+    if (info->has_gcontext) {
+        CUcontext main_ctx;
+        CUDA_DRV(cuCtxFromGreenCtx(&main_ctx, info->gctx[idx]));
+        CUDA_DRV(cuCtxSetCurrent(main_ctx));
+        printf("Set %d main context ok.\n", idx);
+    }
+
+    SleepKernelData* skd = (SleepKernelData*)malloc(sizeof(SleepKernelData));
+    skd->stream = stream;
+
+    return skd;
 }
 
 extern "C" CopyKernelData* init_copy_memory(int num_elems, GlobalContextInfo* info, int idx)
