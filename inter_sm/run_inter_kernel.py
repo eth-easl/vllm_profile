@@ -35,13 +35,13 @@ def run_inter(inter_config_dict, args, data, idx):
     torch.cuda.synchronize()
 
 
-    print(f"Start kernel, run_args is {run_args}")
-    for _ in range(10):
-        start = time.time()
-        inter_kernel.run(**run_args)
-        torch.cuda.synchronize()
-        print(f"total time is {(time.time()-start)*1000} ms")
-    torch.cuda.synchronize()
+    # print(f"Start kernel, run_args is {run_args}")
+    # for _ in range(10):
+    #     start = time.time()
+    #     inter_kernel.run(**run_args)
+    #     torch.cuda.synchronize()
+    #     print(f"total time is {(time.time()-start)*1000} ms")
+    # torch.cuda.synchronize()
     print(f"Exiting ....")
 
 if __name__ == "__main__":
@@ -55,5 +55,5 @@ if __name__ == "__main__":
         inter_config_dict = json.load(f)
     init_args=inter_config_dict["init_args"]
 
-    data = GlobalData(init_args['shared_lib'], False)
+    data = GlobalData(init_args['shared_lib'], True)
     run_inter(inter_config_dict, user_args,data,1)
