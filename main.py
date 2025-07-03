@@ -15,7 +15,7 @@ from vllm.inputs import PromptType
 
 
 model_names = {
-    "llama": "meta-llama/Llama-3.1-8B",
+    "llama": "meta-llama/Meta-Llama-3.1-8B-Instruct",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
     "gemma-1b": "google/gemma-3-1b-it",

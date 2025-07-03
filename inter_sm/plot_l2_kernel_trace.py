@@ -10,32 +10,17 @@ KERNEL_NAME="Kernel Name"
 START="Start (ms)"
 END="End (ms)"
 DURATION="Duration (ms)"
-L2_Thr="L2 Cache Throughput"
-L2_Hit="L2 Hit Rate"
+L2_Thr="lts__throughput.avg.pct_of_peak_sustained_elapsed"
+L2_Hit="lts__t_sector_hit_rate.pct"
 
-
-traces = ["iso"]
+# traces = ["iso"]
+traces = []
 lats_order=[]
-for nf in [1048576, 6291456]: #[524288, 1048576, 2097152, 5242880]:
+for nf in ["iso", 8192, 16384]: #[1048576, 6291456]: #[524288, 1048576, 2097152, 5242880]:
     traces.append(f"l2_{nf}")
     lats_order.append(str(nf))
-lats_order.append("iso")
+# lats_order.append("iso")
 print(lats_order)
-
-def read_sqlite_trace(nsys_trace: str) -> list:
-    conn = sqlite3.connect(nsys_trace)
-    df = pd.read_sql("""
-        SELECT * FROM
-        CUPTI_ACTIVITY_KIND_KERNEL kernel_events
-        LEFT JOIN StringIds kernel_names ON kernel_events.demangledName = kernel_names.id;
-    """, conn)
-
-    df[KERNEL_NAME] = df["value"]
-    df[START] = df["start"] / 1e6  # convert to ms
-    df[END] = df["end"] / 1e6  # convert to ms
-    df[DURATION] = df[END] - df[START]
-
-    return df[DURATION].to_list()
 
 def read_ncu(ncu_profile: str) -> pd.DataFrame:
     # FIXME
@@ -127,7 +112,7 @@ if __name__ == "__main__":
     lats = {}
     for trace in traces:
         # read all the nsys traces and calculate median for each kernel
-        trace_path = os.path.join(args.input_folder, trace, f"output_{trace}/latencies.csv")
+        trace_path = os.path.join(args.input_folder, trace, "latencies.csv")
         lats_df = pd.read_csv(trace_path)
         lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
 

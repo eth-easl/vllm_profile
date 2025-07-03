@@ -10,6 +10,16 @@ START="Start (ms)"
 END="End (ms)"
 DURATION="Duration (ms)"
 
+interference_kernels = [
+    "mul_fp32_ilp4",
+    "fma_fp32_ilp1",
+    "fma_fp32_ilp2",
+    "fma_fp32_ilp3",
+    "fma_fp32_ilp4",
+    "interf_copy_kernel",
+    "sleep_kernel",
+]
+
 def read_sqlite_trace(nsys_trace: str) -> pd.DataFrame:
     conn = sqlite3.connect(nsys_trace)
     df = pd.read_sql("""
@@ -24,8 +34,8 @@ def read_sqlite_trace(nsys_trace: str) -> pd.DataFrame:
     df[DURATION] = df[END] - df[START]
 
     # drop interference kernel
-    # mask = df[KERNEL_NAME].apply(lambda x: any(ik in x for ik in interference_kernels))
-    # df = df[~mask].reset_index(drop=True)
+    mask = df[KERNEL_NAME].apply(lambda x: any(ik in x for ik in interference_kernels))
+    df = df[~mask].reset_index(drop=True)
 
     lats_df = pd.DataFrame.from_records([tuple(df[DURATION])], columns=df[KERNEL_NAME])
 

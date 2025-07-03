@@ -1,15 +1,15 @@
 {
   "kernel_name": "CopyKernel",
   "init_args": {
-    "shared_lib": "/scratch/fstrati/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+    "shared_lib": "/pub/scratch/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
     "use_gcontexts": true,
-    "num_floats": 7340032
+    "num_floats": 16384
   },
   "run_args": {
     "num_tb": 68,
     "num_threads_per_block": 1024,
-    "num_floats": 7340032,
-    "num_itrs": 800000
+    "num_floats": 16384,
+    "num_itrs": 1000
   },
   "num_requests": 10,
   "inter_sm": true,
