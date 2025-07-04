@@ -16,7 +16,7 @@ L2_Hit="lts__t_sector_hit_rate.pct"
 # traces = ["iso"]
 traces = []
 lats_order=[]
-for nf in ["iso", 8192, 16384]: #[1048576, 6291456]: #[524288, 1048576, 2097152, 5242880]:
+for nf in ["iso", 8192, 32768]: #[1048576, 6291456]: #[524288, 1048576, 2097152, 5242880]:
     traces.append(f"l2_{nf}")
     lats_order.append(str(nf))
 # lats_order.append("iso")

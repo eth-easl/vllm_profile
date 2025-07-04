@@ -27,3 +27,8 @@ bash inter_sm/l2_cache/nsys_benchmark_l2_single_layer.sh
 ```bash
 bash inter_sm/ncu_prof_model_single_layer.sh
 ```
+
+4. Generate the plots and adjust the batch size, prompt size
+```bash
+bash inter_sm/l2_cache/generate_l2_plots.sh
+```

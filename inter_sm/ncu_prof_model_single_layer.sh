@@ -18,7 +18,7 @@ mkdir -p $OUTPUT_FOLDER
 
 # Note: we need to run with green contexts (but no interference)
 # this is why we provide the interference file
-for BATCH_SIZE in 16; do
+for BATCH_SIZE in 8; do
     for PROMPT_SIZE in 1000; do
         NCU_PROFILE="${OUTPUT_FOLDER}/bs${BATCH_SIZE}_ps${PROMPT_SIZE}"
 
