@@ -3,24 +3,23 @@
 MODEL=llama
 NUM_TOKENS=2
 PROFILE_TYPE=decode
-MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Llama-3.1-8B/snapshots/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/config.json
-INTER_FILE="inter_sm/l2_kernel_config.json"
+MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
+INTER_FILE="inter_sm/l2_cache/l2_kernel_config.json"
 
 NUM_REQUESTS=10
 NUM_WARMUPS=$(($NUM_REQUESTS-1))
-NUM_ITRS=5
+NUM_ITRS=2
 
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 1 8 16; do
-    for PROMPT_SIZE in 100 1000; do
-        RESULTS="inter_sm/results_l2_bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
-        PLOTS="$RESULTS/plots"
+for BATCH_SIZE in 8; do
+    for PROMPT_SIZE in 1000; do
+        RESULTS="inter_sm/l2_cache/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
         mkdir -p $RESULTS
 
         # for nf in 8192 16384 32768 65536 131072 262144 524288 1048576 2097152 4194304 5242880 6291456 7340032;
-        for nf in iso 8192 16384;
+        for nf in 8192;
         do
             echo "$nf"
             OUTPUT_FOLDER=$RESULTS/l2_$nf
@@ -31,7 +30,7 @@ for BATCH_SIZE in 1 8 16; do
                 echo "Running iteration $i of $NUM_ITRS"
                 OUTPUT_FILE="${OUTPUT_FOLDER}/run_${i}"
 
-                if [ "$nf" == "iso" ]; then
+                if [ "$nf" == "0" ]; then
                     nsys profile \
                         -w true \
                         --trace cuda \
@@ -53,6 +52,7 @@ for BATCH_SIZE in 1 8 16; do
                             --inter_tb 0 \
                             --inter_num_floats 0 > "$OUTPUT_FILE".txt
                 else
+                    echo "Running with interference config nf=$nf"
                     nsys profile \
                         -w true \
                         --trace cuda \

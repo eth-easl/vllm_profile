@@ -121,7 +121,8 @@ def plot_metric(ax, metric_name: str, metric: list, bar: bool = False, color="bl
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input_folder", type=str, required=True, help="Folder with profile outputs")
+    parser.add_argument("--input_folder", type=str, required=True, help="Folder with mem output latencies")
+    parser.add_argument("--ncu_profile", type=str, required=True, help="Path to the ncu profile csv file")
     parser.add_argument("--abs_lat", action="store_true", help="Plot absolute latencies")
     parser.add_argument("--rel_slowdown", action="store_true", help="Plot relative slowdown latencies")
     parser.add_argument("--log", action="store_true", help="Use log scale for y-axis")
@@ -137,7 +138,7 @@ if __name__ == "__main__":
         lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
 
     # read decode kernel NCU metrics
-    decode_metrics_df = read_ncu(os.path.join(args.input_folder, "ncu_metrics.csv"))
+    decode_metrics_df = read_ncu(args.ncu_profile)
     #print(decode_metrics_df[IPC])
     kernel_names = decode_metrics_df[KERNEL_NAME].tolist()
     kernel_metric_mem = decode_metrics_df[MEM].tolist()

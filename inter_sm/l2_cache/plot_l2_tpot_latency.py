@@ -31,7 +31,7 @@ def get_token_time(filename, prefill_offset, num_excluded_steps):
                 step = int(tokens[1])
                 value = float(tokens[-2])
                 if step % prefill_offset != 0:
-                     values.append(value)
+                    values.append(value)
 
     values = values[num_excluded_steps:] # exclude first request
 
@@ -74,18 +74,14 @@ def get_data(directory, prefill_offset, num_excluded_steps, ncu_dir=None):
     return x_input, vals, ncu_metrics
 
 
-def plot_data(data, x_input, fig_path, ncu_data=None, vary_grid=False, vary_floats=False):
+def plot_data(data, x_input, fig_path, ncu_data=None):
     fig, ax = plt.subplots(figsize=(15, 5))
     metric_ax = ax.twinx()
 
-    if vary_grid:
-        ax.plot(x_input, data, marker='o')
-        ax.set_xlabel("Number of Thread blocks in Interfering kernel", fontsize=fontsize)
-    elif vary_floats:
-        x_input = [round(x*4/(1024*1024),3) if x%(1024*1024)!=0 else (x*4)//(1024*1024) for x in x_input]
-        ax.plot(x_input, data, marker='o', color='black', label="TPOT")
-        ax.set_xscale('log', base=2)
-        ax.set_xlabel("Input array size in Interfering kernel (MB)", fontsize=fontsize)
+    x_input = [round(x*4/(1024*1024),3) if x%(1024*1024)!=0 else (x*4)//(1024*1024) for x in x_input]
+    ax.plot(x_input, data, marker='o', color='black', label="TPOT")
+    ax.set_xscale('log', base=2)
+    ax.set_xlabel("Input array size in Interfering kernel (MB)", fontsize=fontsize)
 
     metrics_list = {}
     for i,metric in enumerate(metrics):
@@ -112,14 +108,12 @@ if __name__=="__main__":
     parser.add_argument("--output_dir", type=str, help="Results dir")
     parser.add_argument("--fig_path", type=str, help="Path to save plot")
     parser.add_argument("--num_tokens", type=int, help="Number of output tokens")
-    parser.add_argument("--vary_grid", default=False, action='store_true', help="Vary grid size")
-    parser.add_argument("--vary_floats", default=False, action='store_true', help="Vary number of input/output floats")
 
     args = parser.parse_args()
 
     prefill_offset = args.num_tokens + 1
     num_excluded_steps = args.num_tokens-1
 
-    ncu_path = f"inter_sm/inter_l2_ncu_profiles"
+    ncu_path = f"inter_sm/l2_cache/results/ncu_interf_kernels"
     x_input, data, ncu_data = get_data(args.output_dir, prefill_offset, num_excluded_steps, ncu_path)
-    plot_data(data, x_input, args.fig_path, ncu_data, args.vary_grid, args.vary_floats)
+    plot_data(data, x_input, args.fig_path, ncu_data)
