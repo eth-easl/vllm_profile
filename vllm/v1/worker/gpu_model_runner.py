@@ -83,6 +83,7 @@ def inter_thread(inter_config, data, barrier, idx):
         #print(f"----------- Launch new kernel, with index {i}")
         inter_class.run(**run_args)
     torch.cuda.synchronize()
+    torch.cuda.cudart().cudaProfilerStop()
     print(f"------------ Exiting!")
 
 
@@ -1134,6 +1135,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             if (self.profile_decode or self.profile_full):
                 # end of benchmark
                 # print(f"============ END OF BENCHMARK")
+                self.data.sync_stream(1)
                 torch.cuda.cudart().cudaProfilerStop()
             self.times_called += 1
             if self.inter_config and self.inter_config.inter_sm:
