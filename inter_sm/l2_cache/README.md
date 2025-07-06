@@ -30,5 +30,5 @@ bash inter_sm/ncu_prof_model_single_layer.sh
 
 4. Generate the plots and adjust the batch size, prompt size
 ```bash
-bash inter_sm/l2_cache/generate_l2_plots.sh
+bash inter_sm/l2_cache/generate_l2_kernel_trace_plots.sh
 ```
