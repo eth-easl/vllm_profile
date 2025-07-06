@@ -1,7 +1,7 @@
 #!/bin/bash
 
-for BATCH_SIZE in 8; do
-    for PROMPT_SIZE in 1000; do
+for BATCH_SIZE in 1 8 16; do
+    for PROMPT_SIZE in 100 1000; do
         INPUT_FOLDER="inter_sm/l2_cache/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
         NCU_PROFILE="inter_sm/ncu_model_profiles/single_layer/bs${BATCH_SIZE}_ps${PROMPT_SIZE}.csv"
 

@@ -13,14 +13,8 @@ DURATION="Duration (ms)"
 L2_Thr="lts__throughput.avg.pct_of_peak_sustained_elapsed"
 L2_Hit="lts__t_sector_hit_rate.pct"
 
-# traces = ["iso"]
-traces = []
-lats_order=[]
-for nf in ["iso", 8192, 32768]: #[1048576, 6291456]: #[524288, 1048576, 2097152, 5242880]:
-    traces.append(f"l2_{nf}")
-    lats_order.append(str(nf))
-# lats_order.append("iso")
-print(lats_order)
+traces = [6291456, 1048576, "iso"]
+colors = {trace: f"C{i}" for i, trace in enumerate(traces)}
 
 def read_ncu(ncu_profile: str) -> pd.DataFrame:
     # FIXME
@@ -34,23 +28,37 @@ def read_ncu(ncu_profile: str) -> pd.DataFrame:
     return metrics_df
 
 
-def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
-    num_kernels = len(list(lats.values())[0])
-    x = range(num_kernels)
 
-    print(lats)
-    for lo in lats_order:
-        if lo in lats:
-            print(lo, sum(lats[lo]))
+def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False, sort_lats: bool = False):
+    num_kernels = len(list(lats.values())[0])
+
+    if sort_lats:
+        # plot the largest latency first, to ensure all bars are visible
+        for i in range(num_kernels):
+            l = [(lats[trace][i], trace) for trace in traces if trace in lats]
+
+            sorted_l = sorted(l, key=lambda x: x[0], reverse=True)
             if bar:
-                if lo != "iso":
-                    lo_mb = round(int(lo)*4/(1024*1024), 2)
+                for lat, lo in sorted_l:
+                    ax.bar(i, lat, color=colors[lo])
+
+        ax.legend(
+            handles=[plt.Rectangle((0,0),1,1, color=colors[trace]) for trace in traces if trace in lats],
+            labels=[f"{round(int(trace)*4/(1024*1024), 2)} MB" if trace != "iso" else "iso" for trace in traces if trace in lats],
+        )
+    else:
+        # define the order of plotting the latencies
+        x = range(num_kernels)
+        for trace in traces:
+            if bar:
+                if trace != "iso":
+                    lo_mb = round(int(trace)*4/(1024*1024), 2)
                     label = f"{lo_mb} MB"
                 else:
                     label = "iso"
-                ax.bar(x, lats[lo], label=label)
+                ax.bar(x, lats[trace], color=colors[trace], label=label, alpha=0.8)
             else:
-                ax.plot(x, lats[lo], label=lo, marker="o", markersize=3)
+                ax.plot(x, lats[trace], marker="o", markersize=3)
 
     # create x-ticks with 6 evenly spaced labels between 0 and num_kernels
     xticks = np.linspace(0, num_kernels-1, 6).astype(int)
@@ -67,16 +75,16 @@ def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
 def plot_rel_slowdown_lats(ax, lats: dict):
     width = 0.4
     iso_lats = lats.pop("iso")
-    lats_order.remove("iso")
+    traces.remove("iso")
     num_kernels = len(iso_lats)
     x = np.arange(num_kernels)
 
-    for i,lo in enumerate(lats_order):
-        print(len(lats[lo]), len(iso_lats))
-        rel_slowdown = np.array(lats[lo]) / np.array(iso_lats)
-        lo_mb = round(int(lo)*4/(1024*1024), 2)
-        #ax.bar(x+i*width, rel_slowdown, label=f"{lo_mb} MB", width=width)
-        ax.bar(x, rel_slowdown, label=f"{lo_mb} MB")
+    for i, trace in enumerate(traces):
+        print(len(lats[trace]), len(iso_lats))
+        rel_slowdown = np.array(lats[trace]) / np.array(iso_lats)
+        trace_mb = round(int(trace)*4/(1024*1024), 2)
+        #ax.bar(x+i*width, rel_slowdown, label=f"{trace_mb} MB", width=width)
+        ax.bar(x, rel_slowdown, label=f"{trace_mb} MB", alpha=0.8)
 
     # create x-ticks with 6 evenly spaced labels between 0 and num_kernels
     xticks = np.linspace(0, num_kernels-1, 6).astype(int)
@@ -93,7 +101,7 @@ def plot_metric(ax, metric_name: str, metric: list, bar: bool = False, color="bl
     #label = "L2 Hit Rate [%]"
     x = range(len(metric))
     if bar:
-        ax.bar(x, metric, label=metric_name, color=color, alpha=0.3)
+        ax.bar(x, metric, label=metric_name, color=color, alpha=0.9)
     else:
         ax.plot(x, metric, label=metric_name, color=color, linestyle="--", marker="o", markersize=3)
     ax.set_ylabel(label)
@@ -107,15 +115,16 @@ if __name__ == "__main__":
     parser.add_argument("--rel_slowdown", action="store_true", help="Plot relative slowdown latencies")
     parser.add_argument("--log", action="store_true", help="Use log scale for y-axis")
     parser.add_argument("--bar", action="store_true", help="Plot latencies in bar chart")
+    parser.add_argument("--sort_lats", action="store_true", help="Sort latencies by lats before plotting")
     args = parser.parse_args()
 
     # traces to plot, expected in sqlite format
     lats = {}
     for trace in traces:
         # read all the nsys traces and calculate median for each kernel
-        trace_path = os.path.join(args.input_folder, trace, "latencies.csv")
+        trace_path = os.path.join(args.input_folder, f"l2_{trace}", "latencies.csv")
         lats_df = pd.read_csv(trace_path)
-        lats[trace.split("_")[-1]] = lats_df.quantile(0.95, axis=0).to_list()
+        lats[trace] = lats_df.quantile(0.95, axis=0).to_list()
 
     # read decode kernel NCU metrics
     decode_metrics_df = read_ncu(args.ncu_profile)
@@ -141,7 +150,7 @@ if __name__ == "__main__":
 
         plot_name = "rel_slowdown_lats.png"
     else:
-        plot_abs_lats(lat_ax, lats, args.bar, args.log)
+        plot_abs_lats(lat_ax, lats, args.bar, args.log, args.sort_lats)
         plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar, color='blue')
         plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='black')
 

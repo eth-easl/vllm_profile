@@ -13,7 +13,7 @@ NUM_ITRS=5
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 1 8; do
+for BATCH_SIZE in 1 8 16; do
     for PROMPT_SIZE in 100 1000; do
         RESULTS="inter_sm/l2_cache/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
         mkdir -p $RESULTS
@@ -29,11 +29,11 @@ for BATCH_SIZE in 1 8; do
                 echo "Running iteration $i of $NUM_ITRS"
                 OUTPUT_FILE="${OUTPUT_FOLDER}/run_${i}"
 
+                        # --capture-range=cudaProfilerApi \
                 if [ "$nf" == "iso" ]; then
                     nsys profile \
                         -w true \
                         --trace cuda \
-                        --capture-range=cudaProfilerApi \
                         --trace-fork-before-exec=true \
                         --cuda-graph-trace node \
                         --export sqlite \
@@ -51,11 +51,11 @@ for BATCH_SIZE in 1 8; do
                             --inter_tb 0 \
                             --inter_num_floats 0 > "$OUTPUT_FILE".txt
                 else
+                        # --capture-range=cudaProfilerApi \
                     echo "Running with interference config nf=$nf"
                     nsys profile \
                         -w true \
                         --trace cuda \
-                        --capture-range=cudaProfilerApi \
                         --trace-fork-before-exec=true \
                         --cuda-graph-trace node \
                         --export sqlite \
@@ -75,7 +75,13 @@ for BATCH_SIZE in 1 8; do
                             --inter_decode > "$OUTPUT_FILE".txt
                 fi
             done
-            python3 inter_sm/extract_lats.py --input_folder $OUTPUT_FOLDER
+
+            python3 inter_sm/extract_single_layer_lats.py \
+                --input_folder $OUTPUT_FOLDER \
+                --batch_size $BATCH_SIZE \
+                --prompt_size $PROMPT_SIZE \
+                --num_tokens $NUM_TOKENS \
+                --decode
         done
     done
 done

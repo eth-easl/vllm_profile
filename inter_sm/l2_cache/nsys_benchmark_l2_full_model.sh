@@ -12,7 +12,7 @@ TB=68
 jq --argjson name 32 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 1 8; do
+for BATCH_SIZE in 1 8 16; do
     for PROMPT_SIZE in 100 1000; do
         RESULTS="inter_sm/l2_cache/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/full_model"
         mkdir -p $RESULTS
