@@ -27,10 +27,10 @@ for BATCH_SIZE in 16; do
                 echo "Running iteration $i of $NUM_ITRS"
                 OUTPUT_FILE="${OUTPUT_FOLDER}/run_${i}"
 
+                    # --capture-range=cudaProfilerApi \
                 nsys profile \
                     -w true \
                     --trace cuda \
-                    --capture-range=cudaProfilerApi \
                     --trace-fork-before-exec=true \
                     --cuda-graph-trace node \
                     --export sqlite \
@@ -49,7 +49,12 @@ for BATCH_SIZE in 16; do
                         --inter_decode > "$OUTPUT_FILE".txt
             done
 
-            python3 inter_sm/extract_lats.py --input_folder $OUTPUT_FOLDER
+            python3 inter_sm/extract_single_layer_lats.py \
+                --input_folder $OUTPUT_FOLDER \
+                --batch_size $BATCH_SIZE \
+                --prompt_size $PROMPT_SIZE \
+                --num_tokens $NUM_TOKENS \
+                --decode
         done
     done
 done

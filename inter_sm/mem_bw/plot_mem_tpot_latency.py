@@ -9,7 +9,7 @@ import argparse
 
 fontsize = 14
 
-metrics=["L2 Cache Throughput", "L2 Hit Rate"]
+metrics=["Memory Throughput", "DRAM Bandwidth"]
 
 def read_ncu(ncu_profile: str) -> pd.DataFrame:
     # FIXME
@@ -52,13 +52,13 @@ def get_data(directory, prefill_offset, num_excluded_steps, ncu_dir=None):
 
     for var, filename in x_input_files:
         input_file = os.path.join(directory, filename)
-        ncu_filename = f"output_inter_mb{var*4}.csv"
+        ncu_filename = f"output_inter_tb{var}.csv"
         ncu_path=os.path.join(ncu_dir, ncu_filename)
         print(input_file, ncu_path)
         if os.path.exists(ncu_path):
             metrics_df = read_ncu(ncu_path)
-            if "L2 Cache Throughput" not in metrics_df:
-                new_metrics = ["lts__throughput.avg.pct_of_peak_sustained_elapsed","lts__t_sector_hit_rate.pct"]
+            if "Memory Throughput" not in metrics_df:
+                new_metrics = ["gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed","gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"]
                 ncu_data = [float(metrics_df[m].tolist()[0]) for m in new_metrics]
             else:
                 ncu_data = [float(metrics_df[m].tolist()[0]) for m in metrics]

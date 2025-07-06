@@ -15,30 +15,30 @@ for BATCH_SIZE in 16; do
         RESULTS="inter_sm/mem_bw/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/full_model"
         mkdir -p $RESULTS
 
-        for TB in 0 34 68 102 136; do
-            echo "$TB"
+        # for TB in 34 68 102 136; do
+        #     echo "$TB"
 
-            OUTPUT_FILE="$RESULTS/output_mem_$TB"
+        #     OUTPUT_FILE="$RESULTS/output_mem_$TB"
 
-            nsys profile \
-                -w true \
-                --trace cuda \
-                --trace-fork-before-exec=true \
-                --cuda-graph-trace node \
-                --force-overwrite true \
-                -o "$OUTPUT_FILE".nsys-rep \
-            python3 inter_sm/gcontext_test.py \
-                --model $MODEL \
-                --profile $PROFILE_TYPE \
-                --prompt_size $PROMPT_SIZE \
-                --num_tokens $NUM_TOKENS \
-                --batch_size $BATCH_SIZE \
-                --num_requests $NUM_REQUESTS \
-                --interference_config_json $INTER_FILE \
-                --inter_tb $TB \
-                --inter_decode > "$OUTPUT_FILE".txt
-        done
+        #     nsys profile \
+        #         -w true \
+        #         --trace cuda \
+        #         --trace-fork-before-exec=true \
+        #         --cuda-graph-trace node \
+        #         --force-overwrite true \
+        #         -o "$OUTPUT_FILE".nsys-rep \
+        #     python3 inter_sm/gcontext_test.py \
+        #         --model $MODEL \
+        #         --profile $PROFILE_TYPE \
+        #         --prompt_size $PROMPT_SIZE \
+        #         --num_tokens $NUM_TOKENS \
+        #         --batch_size $BATCH_SIZE \
+        #         --num_requests $NUM_REQUESTS \
+        #         --interference_config_json $INTER_FILE \
+        #         --inter_tb $TB \
+        #         --inter_decode > "$OUTPUT_FILE".txt
+        # done
 
-        python inter_sm/mem_bw/plot_mem_tpot_latency.py --output_dir $RESULTS --fig_path "$RESULTS"/mem.png --num_tokens $NUM_TOKENS
+        python inter_sm/mem_bw/plot_mem_tpot_latency.py --output_dir $RESULTS --fig_path "$RESULTS"/tpot.png --num_tokens $NUM_TOKENS
     done
 done
