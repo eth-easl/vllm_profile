@@ -114,6 +114,6 @@ if __name__=="__main__":
     prefill_offset = args.num_tokens + 1
     num_excluded_steps = args.num_tokens-1
 
-    ncu_path = f"inter_sm/l2_cache/results/ncu_interf_kernels"
+    ncu_path = f"inter_sm/l2_cache/results/inter_ncu_profiles"
     x_input, data, ncu_data = get_data(args.output_dir, prefill_offset, num_excluded_steps, ncu_path)
     plot_data(data, x_input, args.fig_path, ncu_data)

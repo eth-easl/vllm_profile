@@ -150,7 +150,7 @@ Step 48 took 9.30134391784668 ms
 ================= Inside execute_model, PID is 1547420 times_called is 49, PROFS: False, True, False, profile_step_start is 44
 Step 49 took 9.2957763671875 ms
 ================= Inside execute_model, PID is 1547420 times_called is 50, PROFS: False, True, False, profile_step_start is 44
-Step 50 took 9.266112327575684 msModel initialization completed
+Step 50 took 9.266112327575684 ms
 profile_external_loop is False, PID is 1547134
 Example 0
 ================ Batch 0 done!
@@ -164,6 +164,64 @@ Example 4
 ================ Batch 4 done!
 Collecting data...
 Generating '/tmp/nsys-report-9bc8.qdstrm'
-[1/1] [0%                          ] output_8388608.nsys-rep[1/1] [0%                          ] output_8388608.nsys-rep[1/1] [===24%                      ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [===22%                      ] output_8388608.nsys-rep[1/1] [===23%                      ] output_8388608.nsys-rep[1/1] [===24%                      ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [===22%                      ] output_8388608.nsys-rep[1/1] [===23%                      ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [===22%                      ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [==21%                       ] output_8388608.nsys-rep[1/1] [==19%                       ] output_8388608.nsys-rep[1/1] [==20%                       ] output_8388608.nsys-rep[1/1] [====26%                     ] output_8388608.nsys-rep[1/1] [====25%                     ] output_8388608.nsys-rep[1/1] [===24%                      ] output_8388608.nsys-rep[1/1] [=====30%                    ] output_8388608.nsys-rep[1/1] [=======36%                  ] output_8388608.nsys-rep[1/1] [========41%                 ] output_8388608.nsys-rep[1/1] [=========46%                ] output_8388608.nsys-rep[1/1] [===========51%              ] output_8388608.nsys-rep[1/1] [============57%             ] output_8388608.nsys-rep[1/1] [==============62%           ] output_8388608.nsys-rep[1/1] [================68%         ] output_8388608.nsys-rep[1/1] [=================73%        ] output_8388608.nsys-rep[1/1] [==================78%       ] output_8388608.nsys-rep[1/1] [====================83%     ] output_8388608.nsys-rep[1/1] [=====================88%    ] output_8388608.nsys-rep[1/1] [======================91%   ] output_8388608.nsys-rep[1/1] [========================100%] output_8388608.nsys-rep[1/1] [========================100%] output_8388608.nsys-rep
+
+[1/1] [0%                          ] output_8388608.nsys-rep
+[1/1] [0%                          ] output_8388608.nsys-rep
+[1/1] [===24%                      ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [===22%                      ] output_8388608.nsys-rep
+[1/1] [===23%                      ] output_8388608.nsys-rep
+[1/1] [===24%                      ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [===22%                      ] output_8388608.nsys-rep
+[1/1] [===23%                      ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [===22%                      ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [==21%                       ] output_8388608.nsys-rep
+[1/1] [==19%                       ] output_8388608.nsys-rep
+[1/1] [==20%                       ] output_8388608.nsys-rep
+[1/1] [====26%                     ] output_8388608.nsys-rep
+[1/1] [====25%                     ] output_8388608.nsys-rep
+[1/1] [===24%                      ] output_8388608.nsys-rep
+[1/1] [=====30%                    ] output_8388608.nsys-rep
+[1/1] [=======36%                  ] output_8388608.nsys-rep
+[1/1] [========41%                 ] output_8388608.nsys-rep
+[1/1] [=========46%                ] output_8388608.nsys-rep
+[1/1] [===========51%              ] output_8388608.nsys-rep
+[1/1] [============57%             ] output_8388608.nsys-rep
+[1/1] [==============62%           ] output_8388608.nsys-rep
+[1/1] [================68%         ] output_8388608.nsys-rep
+[1/1] [=================73%        ] output_8388608.nsys-rep
+[1/1] [==================78%       ] output_8388608.nsys-rep
+[1/1] [====================83%     ] output_8388608.nsys-rep
+[1/1] [=====================88%    ] output_8388608.nsys-rep
+[1/1] [======================91%   ] output_8388608.nsys-rep
+[1/1] [========================100%] output_8388608.nsys-rep
+[1/1] [========================100%] output_8388608.nsys-rep
 Generated:
 	/pub/scratch/elpaul/vllm_profile/inter_sm/l2_cache/results/bs1_ps1000/full_model/output_8388608.nsys-rep
