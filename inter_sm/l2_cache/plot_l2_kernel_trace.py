@@ -13,7 +13,8 @@ DURATION="Duration (ms)"
 L2_Thr="lts__throughput.avg.pct_of_peak_sustained_elapsed"
 L2_Hit="lts__t_sector_hit_rate.pct"
 
-traces = [6291456, 1048576, "iso"]
+# traces = [6291456, 1048576, "iso"]
+traces = [4194304, 524288, "iso"]
 colors = {trace: f"C{i}" for i, trace in enumerate(traces)}
 
 def read_ncu(ncu_profile: str) -> pd.DataFrame:

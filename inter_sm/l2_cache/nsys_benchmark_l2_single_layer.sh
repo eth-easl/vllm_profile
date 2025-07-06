@@ -6,7 +6,7 @@ PROFILE_TYPE=decode
 MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
 INTER_FILE="inter_sm/l2_cache/l2_kernel_config.json"
 
-NUM_REQUESTS=10
+NUM_REQUESTS=3
 NUM_WARMUPS=$(($NUM_REQUESTS-1))
 NUM_ITRS=5
 
@@ -18,7 +18,8 @@ for BATCH_SIZE in 1 8 16; do
         RESULTS="inter_sm/l2_cache/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
         mkdir -p $RESULTS
 
-        for nf in iso 16384 1048576 4194304 6291456;
+        # for nf in iso 16384 1048576 4194304 6291456;
+        for nf in 524288;
         do
             echo "$nf"
             OUTPUT_FOLDER=$RESULTS/l2_$nf
