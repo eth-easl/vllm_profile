@@ -154,18 +154,18 @@ __global__ void shared_mem_copy_kernel(float *in, float *out, int stride, long l
     // we copy within shared memory, and use the stride to create bank-based conflicts
     // need to use dynamic shared memory, as compiler optimizes static shared memory away
     extern __shared__ float s_in[];
-    extern __shared__ float s_out[];
+    
+    int read_idx = ((threadIdx.x % 32) * stride) % 512; // create stride-based bank conflict
+    int write_idx = (read_idx + 1) % 512; // write to a different bank
 
-    int idx = (threadIdx.x % 32) * stride; // create stride-based bank conflict
-
-    s_in[idx] = in[idx];
+    s_in[read_idx] = in[read_idx];
 
     for (long long i = 0; i < num_itr; i++)
     {
-        s_out[idx] = s_in[idx];
+        s_in[write_idx] = s_in[read_idx];
     }
 
-    out[idx] = s_in[idx];
+    out[write_idx] = s_in[read_idx];
 }
 
 

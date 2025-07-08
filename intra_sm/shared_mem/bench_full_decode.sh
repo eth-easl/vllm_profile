@@ -6,7 +6,7 @@ MODEL=gemma-1b
 MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
 NUM_TOKENS=10
-NUM_WARMUPS=5
+NUM_WARMUPS=2
 PROFILE_TYPE=full
 INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/shared_mem/shared_mem_copy_kernel_config.json
 
@@ -14,12 +14,12 @@ INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/shared_mem/shared_mem_
 jq --argjson name 26 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 8; do
+for BATCH_SIZE in 1; do
     for PROMPT_SIZE in 1000; do
         OUTPUT_FOLDER=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/full_decode
         mkdir -p $OUTPUT_FOLDER
 
-        for stride in 0 1 2 4 8; do
+        for stride in 1 8 16 32; do
             # set interference kernel in config for compute interference
             jq --argjson name "$stride" '.run_args.stride = $name' "$INTERFERENCE_CONFIG" > tmp.json
             mv tmp.json "$INTERFERENCE_CONFIG"
