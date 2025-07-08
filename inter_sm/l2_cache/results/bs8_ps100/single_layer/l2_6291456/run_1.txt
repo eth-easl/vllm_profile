@@ -1,0 +1,79 @@
+INFO 07-05 06:05:06 [__init__.py:248] Automatically detected platform cuda.
+True 68
+INFO 07-05 06:05:24 [config.py:761] This model supports multiple tasks: {'classify', 'reward', 'score', 'generate', 'embed'}. Defaulting to 'generate'.
+************************************************** interference_config_json is inter_sm/l2_cache/l2_kernel_config.json
+INFO 07-05 06:05:27 [core.py:59] Initializing a V1 LLM engine (v0.1.dev6398+gd82dce9.d20250701) with config: model='meta-llama/Meta-Llama-3.1-8B-Instruct', speculative_config=None, tokenizer='meta-llama/Meta-Llama-3.1-8B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, override_neuron_config={}, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto,  device_config=cuda, decoding_config=DecodingConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_backend=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=None, served_model_name=meta-llama/Meta-Llama-3.1-8B-Instruct, num_scheduler_steps=1, multi_step_stream_outputs=True, enable_prefix_caching=True, chunked_prefill_enabled=False, use_async_output_proc=True, pooler_config=None, compilation_config={"level":3,"custom_ops":["none"],"splitting_ops":["vllm.unified_attention","vllm.unified_attention_with_output"],"use_inductor":true,"compile_sizes":[],"use_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[512,504,496,488,480,472,464,456,448,440,432,424,416,408,400,392,384,376,368,360,352,344,336,328,320,312,304,296,288,280,272,264,256,248,240,232,224,216,208,200,192,184,176,168,160,152,144,136,128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8,4,2,1],"max_capture_size":512}
+WARNING 07-05 06:05:27 [utils.py:2587] Methods determine_num_available_blocks,device_config,get_cache_block_size_bytes,initialize_cache not implemented in <vllm.v1.worker.gpu_worker.Worker object at 0x7f62a8910340>
+INFO 07-05 06:05:28 [parallel_state.py:1004] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0
+At copy kernel, with idx 1
+Before calling init copy
+INFO 07-05 06:06:24 [cuda.py:221] Using Flash Attention backend on V1 engine.
+WARNING 07-05 06:06:24 [topk_topp_sampler.py:69] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+INFO 07-05 06:06:24 [gpu_model_runner.py:1495] Starting to load model meta-llama/Meta-Llama-3.1-8B-Instruct...
+LlamaForCausalLM(
+  (model): LlamaModel(
+    (embed_tokens): VocabParallelEmbedding(num_embeddings=128256, embedding_dim=4096, org_vocab_size=128256, num_embeddings_padded=128256, tp_size=1)
+    (layers): ModuleList(
+      (0): LlamaDecoderLayer(
+        (self_attn): LlamaAttention(
+          (qkv_proj): QKVParallelLinear(in_features=4096, output_features=6144, bias=False, tp_size=1, gather_output=False)
+          (o_proj): RowParallelLinear(input_features=4096, output_features=4096, bias=False, tp_size=1, reduce_results=True)
+          (rotary_emb): Llama3RotaryEmbedding(head_size=128, rotary_dim=128, max_position_embeddings=131072, base=500000, is_neox_style=True)
+          (attn): Attention(head_size=128, num_heads=32, num_kv_heads=8, scale=0.08838834764831845, backend=FlashAttentionImpl)
+        )
+        (mlp): LlamaMLP(
+          (gate_up_proj): MergedColumnParallelLinear(in_features=4096, output_features=28672, bias=False, tp_size=1, gather_output=False)
+          (down_proj): RowParallelLinear(input_features=14336, output_features=4096, bias=False, tp_size=1, reduce_results=True)
+          (act_fn): SiluAndMul()
+        )
+        (input_layernorm): RMSNorm(hidden_size=4096, eps=1e-05)
+        (post_attention_layernorm): RMSNorm(hidden_size=4096, eps=1e-05)
+      )
+    )
+    (norm): RMSNorm(hidden_size=4096, eps=1e-05)
+  )
+  (lm_head): ParallelLMHead(num_embeddings=128256, embedding_dim=4096, org_vocab_size=128256, num_embeddings_padded=128256, tp_size=1)
+  (logits_processor): LogitsProcessor(vocab_size=128256, forg_vocab_size=128256, scale=1.0, logits_as_input=False)
+)
+INFO 07-05 06:06:25 [weight_utils.py:257] Using model weights format ['*.safetensors']
+INFO 07-05 06:06:26 [weight_utils.py:273] Time spent downloading weights for meta-llama/Meta-Llama-3.1-8B-Instruct: 0.670835 seconds
+INFO 07-05 06:06:26 [default_loader.py:281] Loading weights took 0.39 seconds
+INFO 07-05 06:06:27 [gpu_model_runner.py:1513] Model loading took 2.3946 GiB and 2.046499 seconds
+INFO 07-05 06:06:30 [backends.py:437] Using cache directory: /home/elpaul/.cache/vllm/torch_compile_cache/1ad6074774/rank_0_0 for vLLM's torch.compile
+INFO 07-05 06:06:30 [backends.py:447] Dynamo bytecode transform time: 3.35 s
+INFO 07-05 06:06:30 [backends.py:119] Directly load the compiled graph(s) for shape None from the cache, took 0.135 s
+INFO 07-05 06:06:30 [monitor.py:33] torch.compile takes 3.35 s in total
+INFO 07-05 06:06:31 [kv_cache_utils.py:639] GPU KV cache size: 21,069,024 tokens
+INFO 07-05 06:06:31 [kv_cache_utils.py:642] Maximum concurrency for 2,048 tokens per request: 10287.61x
+INFO 07-05 06:06:47 [gpu_model_runner.py:1857] Graph capturing finished in 16 secs, took 0.22 GiB
+INFO 07-05 06:06:47 [core.py:161] init engine (profile, create kv cache, warmup model) took 20.22 seconds
+INFO 07-05 06:06:49 [core_client.py:442] Core engine process 0 ready.
+Model initialization completed
+profile_external_loop is False, PID is 1310014
+Example 0
+================ Batch 0 done!
+Example 1
+================ Batch 1 done!
+Example 2
+================ Batch 2 done!
+Example 3
+================ Batch 3 done!
+Example 4
+================ Batch 4 done!
+Example 5
+================ Batch 5 done!
+Example 6
+================ Batch 6 done!
+Example 7
+================ Batch 7 done!
+Example 8
+================ Batch 8 done!
+Example 9
+================ Batch 9 done!
+Collecting data...
+Generating '/tmp/nsys-report-76db.qdstrm'
+[1/2] [0%                          ] run_1.nsys-rep[1/2] [0%                          ] run_1.nsys-rep[1/2] [====28%                     ] run_1.nsys-rep[1/2] [=====30%                    ] run_1.nsys-rep[1/2] [=====31%                    ] run_1.nsys-rep[1/2] [=====32%                    ] run_1.nsys-rep[1/2] [======33%                   ] run_1.nsys-rep[1/2] [======34%                   ] run_1.nsys-rep[1/2] [======35%                   ] run_1.nsys-rep[1/2] [=======36%                  ] run_1.nsys-rep[1/2] [=======37%                  ] run_1.nsys-rep[1/2] [=======38%                  ] run_1.nsys-rep[1/2] [=======39%                  ] run_1.nsys-rep[1/2] [========40%                 ] run_1.nsys-rep[1/2] [========41%                 ] run_1.nsys-rep[1/2] [========42%                 ] run_1.nsys-rep[1/2] [=========43%                ] run_1.nsys-rep[1/2] [=========44%                ] run_1.nsys-rep[1/2] [=========45%                ] run_1.nsys-rep[1/2] [=========46%                ] run_1.nsys-rep[1/2] [==========47%               ] run_1.nsys-rep[1/2] [==========48%               ] run_1.nsys-rep[1/2] [==========49%               ] run_1.nsys-rep[1/2] [===========50%              ] run_1.nsys-rep[1/2] [===========51%              ] run_1.nsys-rep[1/2] [===========52%              ] run_1.nsys-rep[1/2] [===========53%              ] run_1.nsys-rep[1/2] [============54%             ] run_1.nsys-rep[1/2] [============55%             ] run_1.nsys-rep[1/2] [============56%             ] run_1.nsys-rep[1/2] [============57%             ] run_1.nsys-rep[1/2] [=============58%            ] run_1.nsys-rep[1/2] [=============59%            ] run_1.nsys-rep[1/2] [=============60%            ] run_1.nsys-rep[1/2] [==============61%           ] run_1.nsys-rep[1/2] [==============62%           ] run_1.nsys-rep[1/2] [==============63%           ] run_1.nsys-rep[1/2] [==============64%           ] run_1.nsys-rep[1/2] [===============65%          ] run_1.nsys-rep[1/2] [===============66%          ] run_1.nsys-rep[1/2] [===============67%          ] run_1.nsys-rep[1/2] [================68%         ] run_1.nsys-rep[1/2] [================69%         ] run_1.nsys-rep[1/2] [================70%         ] run_1.nsys-rep[1/2] [================71%         ] run_1.nsys-rep[1/2] [=================72%        ] run_1.nsys-rep[1/2] [=================73%        ] run_1.nsys-rep[1/2] [=================74%        ] run_1.nsys-rep[1/2] [==================75%       ] run_1.nsys-rep[1/2] [==================76%       ] run_1.nsys-rep[1/2] [==================77%       ] run_1.nsys-rep[1/2] [==================78%       ] run_1.nsys-rep[1/2] [===================79%      ] run_1.nsys-rep[1/2] [===================80%      ] run_1.nsys-rep[1/2] [===================81%      ] run_1.nsys-rep[1/2] [===================82%      ] run_1.nsys-rep[1/2] [====================83%     ] run_1.nsys-rep[1/2] [====================84%     ] run_1.nsys-rep[1/2] [====================85%     ] run_1.nsys-rep[1/2] [=====================86%    ] run_1.nsys-rep[1/2] [=====================87%    ] run_1.nsys-rep[1/2] [=====================88%    ] run_1.nsys-rep[1/2] [=====================89%    ] run_1.nsys-rep[1/2] [======================90%   ] run_1.nsys-rep[1/2] [======================91%   ] run_1.nsys-rep[1/2] [======================92%   ] run_1.nsys-rep[1/2] [=======================93%  ] run_1.nsys-rep[1/2] [=======================94%  ] run_1.nsys-rep[1/2] [=======================95%  ] run_1.nsys-rep[1/2] [=======================96%  ] run_1.nsys-rep[1/2] [========================100%] run_1.nsys-rep[1/2] [========================100%] run_1.nsys-rep
+[2/2] [0%                          ] run_1.sqlite[2/2] [1%                          ] run_1.sqlite[2/2] [2%                          ] run_1.sqlite[2/2] [3%                          ] run_1.sqlite[2/2] [4%                          ] run_1.sqlite[2/2] [5%                          ] run_1.sqlite[2/2] [6%                          ] run_1.sqlite[2/2] [7%                          ] run_1.sqlite[2/2] [8%                          ] run_1.sqlite[2/2] [9%                          ] run_1.sqlite[2/2] [10%                         ] run_1.sqlite[2/2] [11%                         ] run_1.sqlite[2/2] [12%                         ] run_1.sqlite[2/2] [13%                         ] run_1.sqlite[2/2] [14%                         ] run_1.sqlite[2/2] [=15%                        ] run_1.sqlite[2/2] [=16%                        ] run_1.sqlite[2/2] [=17%                        ] run_1.sqlite[2/2] [==18%                       ] run_1.sqlite[2/2] [==19%                       ] run_1.sqlite[2/2] [==20%                       ] run_1.sqlite[2/2] [==21%                       ] run_1.sqlite[2/2] [===22%                      ] run_1.sqlite[2/2] [===23%                      ] run_1.sqlite[2/2] [===24%                      ] run_1.sqlite[2/2] [====25%                     ] run_1.sqlite[2/2] [====26%                     ] run_1.sqlite[2/2] [====27%                     ] run_1.sqlite[2/2] [====28%                     ] run_1.sqlite[2/2] [=====29%                    ] run_1.sqlite[2/2] [=====30%                    ] run_1.sqlite[2/2] [=====31%                    ] run_1.sqlite[2/2] [=====32%                    ] run_1.sqlite[2/2] [======33%                   ] run_1.sqlite[2/2] [======34%                   ] run_1.sqlite[2/2] [======35%                   ] run_1.sqlite[2/2] [=======36%                  ] run_1.sqlite[2/2] [=======37%                  ] run_1.sqlite[2/2] [=======38%                  ] run_1.sqlite[2/2] [=======39%                  ] run_1.sqlite[2/2] [========40%                 ] run_1.sqlite[2/2] [========41%                 ] run_1.sqlite[2/2] [========42%                 ] run_1.sqlite[2/2] [=========43%                ] run_1.sqlite[2/2] [=========44%                ] run_1.sqlite[2/2] [=========45%                ] run_1.sqlite[2/2] [=========46%                ] run_1.sqlite[2/2] [==========47%               ] run_1.sqlite[2/2] [==========48%               ] run_1.sqlite[2/2] [==========49%               ] run_1.sqlite[2/2] [===========50%              ] run_1.sqlite[2/2] [===========51%              ] run_1.sqlite[2/2] [===========52%              ] run_1.sqlite[2/2] [===========53%              ] run_1.sqlite[2/2] [============54%             ] run_1.sqlite[2/2] [============55%             ] run_1.sqlite[2/2] [============56%             ] run_1.sqlite[2/2] [============57%             ] run_1.sqlite[2/2] [=============58%            ] run_1.sqlite[2/2] [=============59%            ] run_1.sqlite[2/2] [=============60%            ] run_1.sqlite[2/2] [==============61%           ] run_1.sqlite[2/2] [==============62%           ] run_1.sqlite[2/2] [==============63%           ] run_1.sqlite[2/2] [==============64%           ] run_1.sqlite[2/2] [===============65%          ] run_1.sqlite[2/2] [===============66%          ] run_1.sqlite[2/2] [===============67%          ] run_1.sqlite[2/2] [================68%         ] run_1.sqlite[2/2] [================69%         ] run_1.sqlite[2/2] [================70%         ] run_1.sqlite[2/2] [================71%         ] run_1.sqlite[2/2] [=================72%        ] run_1.sqlite[2/2] [=================73%        ] run_1.sqlite[2/2] [=================74%        ] run_1.sqlite[2/2] [==================75%       ] run_1.sqlite[2/2] [==================76%       ] run_1.sqlite[2/2] [==================77%       ] run_1.sqlite[2/2] [==================78%       ] run_1.sqlite[2/2] [===================79%      ] run_1.sqlite[2/2] [===================80%      ] run_1.sqlite[2/2] [===================81%      ] run_1.sqlite[2/2] [===================82%      ] run_1.sqlite[2/2] [====================83%     ] run_1.sqlite[2/2] [====================84%     ] run_1.sqlite[2/2] [====================85%     ] run_1.sqlite[2/2] [=====================86%    ] run_1.sqlite[2/2] [=====================87%    ] run_1.sqlite[2/2] [=====================88%    ] run_1.sqlite[2/2] [=====================89%    ] run_1.sqlite[2/2] [======================90%   ] run_1.sqlite[2/2] [======================91%   ] run_1.sqlite[2/2] [======================92%   ] run_1.sqlite[2/2] [=======================93%  ] run_1.sqlite[2/2] [=======================94%  ] run_1.sqlite[2/2] [=======================95%  ] run_1.sqlite[2/2] [=======================96%  ] run_1.sqlite[2/2] [========================97% ] run_1.sqlite[2/2] [========================98% ] run_1.sqlite[2/2] [========================99% ] run_1.sqlite[2/2] [========================100%] run_1.sqlite[2/2] [========================100%] run_1.sqlite
+Generated:
+	/pub/scratch/elpaul/vllm_profile/inter_sm/l2_cache/results/bs8_ps100/single_layer/l2_6291456/run_1.nsys-rep
+	/pub/scratch/elpaul/vllm_profile/inter_sm/l2_cache/results/bs8_ps100/single_layer/l2_6291456/run_1.sqlite

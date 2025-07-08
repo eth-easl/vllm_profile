@@ -19,7 +19,7 @@ from vllm.interference.inter_funcs import CopyKernel, ComputeKernel, kernel_name
 
 
 model_names = {
-    "llama": "meta-llama/Llama-3.1-8B",
+    "llama": "meta-llama/Meta-Llama-3.1-8B-Instruct",
     "mistral": "mistralai/Ministral-8B-Instruct-2410",
     "qwen": "Qwen/Qwen2.5-7B-Instruct",
     "gemma-9b": "gogole/gemma-2-9b-it",

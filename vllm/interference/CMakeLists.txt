@@ -19,7 +19,10 @@ set_target_properties(interference_kernels PROPERTIES POSITION_INDEPENDENT_CODE 
 
 # Add the required compiler flags
 
-target_compile_options(interference_kernels PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-fPIC>)
+target_compile_options(interference_kernels PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-fPIC>
+    $<$<COMPILE_LANGUAGE:CUDA>:--generate-line-info>
+)
 
 find_library(CUDA_DRIVER_LIBRARY cuda PATHS /usr/lib/x86_64-linux-gnu /usr/local/cuda/lib64)
 if(NOT CUDA_DRIVER_LIBRARY)

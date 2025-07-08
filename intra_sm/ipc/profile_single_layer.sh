@@ -1,11 +1,11 @@
 #!/bin/bash
 
 export CUDA_VISIBLE_DEVICES=3
-export TEMPDIR=/scratch/elpaul/tmp-nsight-compute-lock # for nsight-compute lock
+export TEMPDIR=/pub/scratch/elpaul/tmp-nsight-compute-lock # for nsight-compute lock
 mkdir -p $TEMPDIR
 
 MODEL=gemma-1b
-MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
+MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 PROFILE_TYPE=decode
 NUM_TOKENS=2
 NUM_WARMUPS=5
