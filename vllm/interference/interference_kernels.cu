@@ -136,20 +136,34 @@ __global__ void mul_fp32_ilp4(float *a, float *b, float *c, long long num_itr)
 
 __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, long long num_itr)
 {
-    // copies in to out, using memory coalescing
-    size_t start = threadIdx.x + blockDim.x * blockIdx.x;
-    size_t step = gridDim.x * blockDim.x;
+    // // copies in to out, using memory coalescing
+    // size_t start = threadIdx.x + blockDim.x * blockIdx.x;
+    // size_t step = gridDim.x * blockDim.x;
+    // for (size_t j = 0; j < num_itr; j++)
+    // {
+    //     for (size_t i = start; i < num_floats; i += step)
+    //     {
+    //         out[i] = in[i];
+    //     }
+    // }
+
+    using vec_t = float4;
+    size_t num_vecs = num_floats / 4;
+
+    // treat pointers as float4*
+    vec_t *in_vec = reinterpret_cast<vec_t*>(in);
+    vec_t *out_vec = reinterpret_cast<vec_t*>(out);
+
+    size_t vec_start = threadIdx.x + blockDim.x * blockIdx.x;
+    size_t vec_step = gridDim.x * blockDim.x;
+
     for (size_t j = 0; j < num_itr; j++)
     {
-        for (size_t i = start; i < num_floats; i += step)
+        for (size_t i = vec_start; i < num_vecs; i += vec_step)
         {
-            out[i] = in[i];
+            out_vec[i] = in_vec[i]; // vectorized copy, 4 floats at a time
         }
     }
-    //  for (long long i = 0; i < num_itr; ++i)
-    // {
-    //     asm volatile("nanosleep.u32 1000;");
-    // }
 }
 
 
