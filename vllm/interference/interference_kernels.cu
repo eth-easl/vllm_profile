@@ -167,6 +167,30 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
 }
 
 
+__global__ void l2_kernel(float *in, float *out, long long num_floats, long long num_itr)
+{
+    float val;
+
+    for (long long i = 0; i < num_itr; i++)
+    {
+        for (size_t j = threadIdx.x; j < num_floats; j += blockDim.x)
+        {
+            val = in[j] * in[j];
+
+            for (int offset = 16; offset > 0; offset /= 2)
+            {
+                val += __shfl_down_sync(0xffffffff, val, offset);
+            }
+        }
+
+        if (threadIdx.x % 32 == 0)
+        {
+            out[blockIdx.x] += val;
+        }
+    }
+}
+
+
 extern "C"
 {
     struct SleepKernelData{
@@ -415,10 +439,18 @@ extern "C" void run_compute_kernel(const char* kernel_name, ComputeKernelData* c
 
 extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
 {
-    printf("BEFORE RUNNING\n");
+    // printf("BEFORE RUNNING\n");
 
     //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
     interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
+    //printf("AFTER RUNNING\n");
+}
+
+
+extern "C" void run_l2_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
+{
+    //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
+    l2_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
     //printf("AFTER RUNNING\n");
 }
 
