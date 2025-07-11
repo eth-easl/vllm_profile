@@ -12,6 +12,7 @@ import os
 from vllm import LLM, SamplingParams
 from vllm.inputs import PromptType
 import torch
+import libgctx.gctx as gctx
 
 model_names = {
     "llama": "meta-llama/Llama-3.1-8B-Instruct",
@@ -109,11 +110,8 @@ def run_llm(
         num_warmup_iterations: int = 0,
         path_step_times: str = None,
         barrier: multiprocessing.synchronize.Barrier = None,
-        mps_perc: int = None,
+        gctx_sm_count: int = None,
     ):
-
-    if mps_perc is not None:
-        os.environ['CUDA_MPS_ACTIVE_THREAD_PERCENTAGE'] = str(mps_perc)
 
     sampling_params = SamplingParams(
         max_tokens=num_tokens,
@@ -124,7 +122,13 @@ def run_llm(
 
     step_time_queue = Queue()
 
+    gctx_config = {
+        "path_python": gctx.PATH_PYTHON,
+        "sm_count": gctx_sm_count
+    } if gctx_sm_count is not None else None
+
     assert model in model_names, f"Unknown model {model}"
+    
     llm = LLM(
         model=model_names[model],
         max_num_seqs=batch_size,
@@ -134,6 +138,7 @@ def run_llm(
         gpu_memory_utilization=0.8,
         dtype="bfloat16",
         step_time_queue=step_time_queue,
+        gctx_config=gctx_config,
     )
     
     print("Model initialization completed")
@@ -141,6 +146,7 @@ def run_llm(
     torch.cuda.synchronize()
 
     if barrier is not None:
+        print(f"LLM arrived at barrier")
         barrier.wait()
 
     for i in range(num_warmup_iterations):

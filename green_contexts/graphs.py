@@ -17,9 +17,9 @@ def read_timing_data(csv_file):
     
 
     prefill_time = df.iloc[0]['time_ms']
-    tpot_steps_avg = df.iloc[1:]['time_ms'].mean()
+    tpot_steps = df.iloc[1:]['time_ms']
     
-    return prefill_time, tpot_steps_avg
+    return prefill_time, tpot_steps
 
 def process_directory(base_dir):
     """Process all CSV files in the directory and extract timing data."""
@@ -27,37 +27,41 @@ def process_directory(base_dir):
     csv_files = glob.glob(os.path.join(base_dir, "*.csv"))
     
     data = {}
-    baseline_first = None
-    baseline_avg = None
+    baseline_prefill = None
+    baseline_tpot_avg = None
     
     for csv_file in csv_files:
         filename = Path(csv_file).stem
         try:
-            mps_perc = int(filename)
-            first_time, avg_time = read_timing_data(csv_file)
-            data[mps_perc] = {
-                'prefill': first_time,
-                'avg_tpot': avg_time
-            }
-            
+            gctx_sm = filename
+            prefill, tpots = read_timing_data(csv_file)
+
             # Set baseline from 100.csv
-            if mps_perc == 100:
-                baseline_first = first_time
-                baseline_avg = avg_time
+            if gctx_sm == "full":
+                baseline_prefill = prefill
+                baseline_tpot_avg = tpots.mean()
+            else:
+                data[int(gctx_sm)] = {
+                    'prefill': prefill,
+                    'avg_tpot': tpots.mean(),
+                    'tpots': tpots,
+                }
+            
     
         except ValueError as e:
             print(f"Error while parsing file name '{filename}' (should be int): {e}")
         except Exception as e:
             print(f"Error processing {csv_file}: {e}")
     
-    if baseline_first is None or baseline_avg is None:
+    if baseline_prefill is None or baseline_tpot_avg is None:
         raise ValueError("100.csv not found or couldn't be processed for baseline")
 
     normalized_data = {}
     for filename, times in data.items():
         normalized_data[filename] = {
-            'prefill_normalized': times['prefill'] / baseline_first,
-            'avg_tpot_normalized': times['avg_tpot'] / baseline_avg
+            'prefill_normalized': times['prefill'] / baseline_prefill,
+            'avg_tpot_normalized': times['avg_tpot'] / baseline_tpot_avg,
+            'tpots_normalized': times['tpots'] / baseline_tpot_avg,
         }
     
     return normalized_data
@@ -89,27 +93,32 @@ def get_averages_from_all_runs(base_dir):
     
     # Calculate averages across all iterations
     # First, get all unique MPS percentages
-    all_mps_percs = set()
+    all_gctx_sm_counts = set()
     for data in all_normalized_data:
-        all_mps_percs.update(data.keys())
+        all_gctx_sm_counts.update(data.keys())
     
     averaged_data = {}
-    for mps_perc in all_mps_percs:
+    for gctx_sm_count in all_gctx_sm_counts:
         prefill_values = []
         avg_tpot_values = []
+        tpot_values = pd.Series()
         
         for data in all_normalized_data:
-            if mps_perc in data:
-                prefill_values.append(data[mps_perc]['prefill_normalized'])
-                avg_tpot_values.append(data[mps_perc]['avg_tpot_normalized'])
+            if gctx_sm_count in data:
+                prefill_values.append(data[gctx_sm_count]['prefill_normalized'])
+                avg_tpot_values.append(data[gctx_sm_count]['avg_tpot_normalized'])
+                tpot_values = pd.concat([tpot_values, data[gctx_sm_count]['tpots_normalized']])
         
-        if prefill_values and avg_tpot_values:
-            averaged_data[mps_perc] = {
+        if prefill_values:
+            averaged_data[gctx_sm_count] = {
                 'prefill_normalized': np.mean(prefill_values),
                 'avg_tpot_normalized': np.mean(avg_tpot_values),
+                'tpot_normalized': np.mean(tpot_values),
                 'prefill_std': np.std(prefill_values),
                 'avg_tpot_std': np.std(avg_tpot_values),
-                'num_samples': len(prefill_values)
+                'tpot_std': np.std(tpot_values),
+                'num_samples': len(prefill_values),
+                'num_tokens': len(tpot_values),
             }
     
     return averaged_data
@@ -117,13 +126,16 @@ def get_averages_from_all_runs(base_dir):
 def _make_empty_fig():
     plt.figure(figsize=FIGSIZE)
         
-    plt.xlabel('MPS Percentage')
+    plt.xlabel('GCTX SM Count')
     plt.ylabel('Normalized Time')
 
-def _finalize_and_save_fig(output_path=None):
+def _finalize_and_save_fig(output_path=None, xticks=None):
 
     plt.legend()
     plt.grid(True, alpha=0.3)
+
+    if xticks is not None:
+        plt.xticks(xticks)
     
     # Add horizontal line at y=1 (baseline)
     plt.axhline(y=1, color='red', linestyle='--', alpha=0.5, label='Baseline')
@@ -149,9 +161,9 @@ def create_plot(normalized_data, output_path=None):
     
     # Plot both series
     plt.plot(mps_percs, avg_tpot_normalized, marker=None, label='TPOT', linewidth=2)
-    plt.plot(mps_percs, prefill_normalized, marker=None, label='Prefill (Normalized)', linewidth=2)
+    # plt.plot(mps_percs, prefill_normalized, marker=None, label='Prefill (Normalized)', linewidth=2)
     
-    _finalize_and_save_fig(output_path)
+    _finalize_and_save_fig(output_path, xticks=mps_percs)
     
 
 def create_plot_with_error_bars(averaged_data, output_path=None):
@@ -159,25 +171,27 @@ def create_plot_with_error_bars(averaged_data, output_path=None):
     
     sorted_items = sorted(averaged_data.items())
     
-    mps_percs = [item[0] for item in sorted_items]
+    gctx_sm_counts = [item[0] for item in sorted_items]
     prefill_means = [item[1]['prefill_normalized'] for item in sorted_items]
     avg_tpot_means = [item[1]['avg_tpot_normalized'] for item in sorted_items]
+    tpot_means = [item[1]['tpot_normalized'] for item in sorted_items]
     prefill_stds = [item[1]['prefill_std'] for item in sorted_items]
     avg_tpot_stds = [item[1]['avg_tpot_std'] for item in sorted_items]
+    tpot_stds = [item[1]['tpot_std'] for item in sorted_items]
     
     _make_empty_fig()
     
     # Plot both series with error bars
     plt.errorbar(
-        mps_percs, avg_tpot_means, yerr=avg_tpot_stds, 
+        gctx_sm_counts, tpot_means, yerr=tpot_stds, 
         marker=None, label='TPOT', linewidth=2, capsize=5
     )
-    plt.errorbar(
-        mps_percs, prefill_means, yerr=prefill_stds, 
-        marker=None, label='Prefill', linewidth=2, capsize=5
-    )
+    # plt.errorbar(
+    #     mps_percs, prefill_means, yerr=prefill_stds, 
+    #     marker=None, label='Prefill', linewidth=2, capsize=5
+    # )
     
-    _finalize_and_save_fig(output_path)
+    _finalize_and_save_fig(output_path, xticks=gctx_sm_counts)
 
 def plot_results(
         id: str, base_dir_data: str = BASE_DIR_DATA, 

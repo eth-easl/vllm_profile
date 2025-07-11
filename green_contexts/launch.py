@@ -1,24 +1,20 @@
 from dotenv import load_dotenv
+import os
 
 # load HF_TOKEN from .env file
 load_dotenv()
 
-import torch.multiprocessing as mp
-import os
-
 import arg_utils
-from run_interference import run_interference
-from run_llm import run_llm
 
 if __name__ == "__main__":
 
     parser = arg_utils.create_inference_parser()
     parser.add_argument("-o", "--path-out", type=str, default=None, help=f"path for step timings")
-    parser.add_argument("--mps-llm", type=int, default=None)
-    parser.add_argument("--mps-interference", type=int, default=None)
+    parser.add_argument("--gctx-sm", type=int, default=None)
     args = parser.parse_args()
 
     has_interference = arg_utils.has_interference(args)
+    import torch.multiprocessing as mp
 
     barrier = mp.Barrier(2) if has_interference else None
 
@@ -30,11 +26,14 @@ if __name__ == "__main__":
         "num_warmup_iterations": args.num_warmup,
         "path_step_times": args.path_out,
         "barrier": barrier,
-        "mps_perc": args.mps_llm,
+        "gctx_sm_count": args.gctx_sm,
     }
 
     if args.hf_offline:
         os.environ["HF_HUB_OFFLINE"] = "1"
+    
+    from run_interference import run_interference
+    from run_llm import run_llm
 
     proc_llm = mp.Process(target=run_llm, kwargs=kwargs_llm)
     proc_llm.start()
@@ -46,7 +45,7 @@ if __name__ == "__main__":
             "num_tb": args.interference_tb,
             "barrier": barrier,
             "shutdown": shutdown_event,
-            "mps_perc": args.mps_interference,
+            "gctx_sm_count_other": args.gctx_sm,
         }
         proc_interference = mp.Process(target=run_interference, kwargs=kwargs_interference)
         proc_interference.start()

@@ -139,19 +139,19 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         # time.sleep(1)
         if self.gctx_config is not None:
             print("GCTX config defined, setting settings")
-            gctx_base_path = self.gctx_config.get("lib_base_path")
+            gctx_path_python = self.gctx_config.get("path_python")
 
             from importlib.machinery import SourceFileLoader
-            gctx = SourceFileLoader("gctx", os.path.join(gctx_base_path, "gctx.py")).load_module()
+            gctx = SourceFileLoader("gctx", gctx_path_python).load_module()
             # import green_contexts.libgctx.gctx as gctx
 
             # gctx.test_func(os.path.join(gctx_base_path, gctx.LIB_SUBPATH))
 
             gctx_split = gctx.GctxSplit(
-                lib_gctx_kernels = os.path.join(gctx_base_path, gctx.LIB_SUBPATH),
                 use_gctx = True,
                 sm_count_a = self.gctx_config.get("sm_count"),
                 init_device = True,
+                assert_mps = True,
             )
 
             gctx_split.set_current_ctx(0)

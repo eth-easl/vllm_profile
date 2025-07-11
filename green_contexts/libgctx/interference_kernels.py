@@ -43,8 +43,8 @@ class SleepKernel:
         self.lib.run_sleep_kernel(self.sleep_kernel_data, num_tb, num_threads_per_block, num_itrs)
 
 class ComputeKernel:
-    def __init__(self, num_floats: int, shared_lib: str, stream: ctypes.c_void_p, gctx_index: int):
-        print(f"At compute kernel, with idx {gctx_index}")
+    def __init__(self, num_floats: int, shared_lib: str, stream: ctypes.c_void_p):
+
         self.lib = ctypes.CDLL(shared_lib)
 
         # set method header from init compute memory function

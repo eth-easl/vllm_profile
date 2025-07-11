@@ -1,6 +1,14 @@
 import ctypes
+import os
 
-LIB_SUBPATH = "build/libgctx_interference.so"
+
+PATH_PYTHON = os.path.abspath(__file__)
+PATH_BASE = os.path.dirname(PATH_PYTHON)
+PATH_LIB = os.path.join(
+    PATH_BASE, 
+    "build", 
+    "libgctx_interference.so"
+)
 
 class GctxSplitStruct(ctypes.Structure):
     _fields_ = [
@@ -12,7 +20,16 @@ class GctxSplitStruct(ctypes.Structure):
     ]
 
 class GctxSplit:
-    def __init__(self, lib_gctx_kernels: str, use_gctx: bool, sm_count_a: int, init_device: bool):
+
+    def __init__(
+            self, use_gctx: bool, sm_count_a: int, init_device: bool, 
+            assert_mps: bool = False, lib_gctx_kernels: str = PATH_LIB
+        ):
+        
+        if assert_mps:
+            assert(os.environ.get("CUDA_MPS_ACTIVE_THREAD_PERCENTAGE", 100) == 100)
+            # For now make sure that mps does not interfer with partitioning
+        
         self.lib = ctypes.CDLL(lib_gctx_kernels)
 
         self.lib.newGctxSplit.argtypes = [

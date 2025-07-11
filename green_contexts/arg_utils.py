@@ -22,12 +22,18 @@ def create_inference_parser():
 def has_interference(args: argparse.Namespace):
 
     path_config = vars(args).get("interference_config", None)
-    if path_config is not None and not os.path.isfile(path_config):
-        raise ValueError(f"Path '{path_config}' does not point to a valid config")
 
-    tb = vars(args).get("interference_tb", None)
-    if path_config is not None and tb is not None and tb == 0:
-        raise ValueError(f"Interference with 0 TB will have no effect")
+    if path_config is not None:
+
+        if not os.path.isfile(path_config):
+            raise ValueError(f"Path '{path_config}' does not point to a valid config")
+
+        tb = vars(args).get("interference_tb", None)
+        if tb is not None and tb == 0:
+            raise ValueError(f"Interference with 0 TB will have no effect")
+    
+        if vars(args).get("gctx_sm", None) is None:
+            raise ValueError(f"GCTX SM count has to be specified for interference")
 
     return path_config is not None
 
