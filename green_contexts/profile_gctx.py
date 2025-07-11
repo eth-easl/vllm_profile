@@ -9,7 +9,7 @@ import arg_utils
 base_dir = os.path.dirname(__file__)
 
 DIR_OUT = f"{base_dir}/data/"
-SCRIP_INFERENCE = f"{base_dir}/launch.py"
+SCRIP_INFERENCE = f"{base_dir}/launch_micro.py"
 
 def profile_tpot_gctx(
     gctx_sm_range,

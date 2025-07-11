@@ -1,8 +1,4 @@
-from dotenv import load_dotenv
 import os
-
-# load HF_TOKEN from .env file
-load_dotenv()
 
 import arg_utils
 
