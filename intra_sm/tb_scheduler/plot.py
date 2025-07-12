@@ -43,15 +43,15 @@ if __name__ == "__main__":
     model_col_df = col_df[~mask].reset_index(drop=True)
     sleep_col_df = col_df[mask].reset_index(drop=True)
 
-    fig, ax = plt.subplots(figsize=(7.5, 2))
+    fig, ax = plt.subplots(figsize=(7.2, 2))
     
     ax.set_yticks([0.5, 1.5, 3.5])
     ax.set_yticklabels([args.model, "Sleep Kernel", args.model])
     ax.set_xlabel("Time (ms)")
     # ax.set_title(f"3 decoding steps of {args.model} in isolation and colocation")
-    ax.barh(y=0.5, left=model_col_df[START], width=model_col_df[DURATION], height=0.5, color="blue")
-    ax.barh(y=1.5, left=sleep_col_df[START], width=sleep_col_df[DURATION], height=0.5, color="red")
-    ax.barh(y=3.5, left=iso_df[START], width=iso_df[DURATION], height=0.5, color="green")
+    ax.barh(y=0.5, left=model_col_df[START], width=model_col_df[DURATION], height=0.5, color="C0")
+    ax.barh(y=1.5, left=sleep_col_df[START], width=sleep_col_df[DURATION], height=0.5, color="C1")
+    ax.barh(y=3.5, left=iso_df[START], width=iso_df[DURATION], height=0.5, color="C2")
     ax.axhline(y=2.7, color='black', linestyle='--', linewidth=0.5)  # dotted line for separation
     ax.set_ylim(0, 4.7)
     ax.set_xlim(0, max(iso_df[END].max(), model_col_df[END].max(), sleep_col_df[END].max()) + 1)
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     ax.text(ax.get_xlim()[1] / 2, 2.2, "Colocation", fontsize=10, ha='center', va='center', color='black')
 
     plt.tight_layout()
-    plt.savefig(os.path.join(args.input_folder, "trace.png"), dpi=300)
+    plt.savefig(os.path.join(args.input_folder, "trace.png"), dpi=500)
     # print(f"ISO trace: {iso_df} kernels")
     # print(f"Model COL trace: {model_col_df} kernels")
     # print(f"Sleep COL trace: {sleep_col_df} kernels")
