@@ -12,6 +12,7 @@ from itertools import permutations
 from typing import (Any, Callable, Dict, List, Literal, Optional, Type,
                     TypeVar, Union, cast, get_args, get_origin)
 from multiprocessing import Queue
+from multiprocessing.synchronize import Barrier
 
 import torch
 from typing_extensions import TypeIs, deprecated
@@ -399,6 +400,8 @@ class EngineArgs:
     profile_step_start: int = 0
     step_time_queue: Queue = None
     gctx_config: Optional[Dict[str, Any]] = None
+    before_load_barrier: Barrier = None
+    after_load_barrier: Barrier = None
 
 
     inter_prefill: bool = InterferenceConfig.inter_prefill
@@ -937,6 +940,8 @@ class EngineArgs:
             profile_step_start=self.profile_step_start,
             step_time_queue=self.step_time_queue,
             gctx_config=self.gctx_config,
+            before_load_barrier=self.before_load_barrier,
+            after_load_barrier=self.after_load_barrier,
         )
 
     def create_load_config(self) -> LoadConfig:

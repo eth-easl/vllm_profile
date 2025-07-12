@@ -56,8 +56,14 @@ class EngineCore:
                  executor_fail_callback: Optional[Callable] = None):
         assert vllm_config.model_config.runner_type != "pooling"
 
+
         logger.info("Initializing a V1 LLM engine (v%s) with config: %s",
                     VLLM_VERSION, vllm_config)
+        
+        if vllm_config.model_config.before_load_barrier is not None:
+            logger.info("Waiting at barrier before load")
+            vllm_config.model_config.before_load_barrier.wait()
+            logger.info("Barrier before load passed")
 
         self.log_stats = log_stats
 
@@ -118,6 +124,11 @@ class EngineCore:
                         self.batch_queue_size)
             self.batch_queue = queue.Queue(self.batch_queue_size)
         self.vllm_config = vllm_config
+
+        if vllm_config.model_config.after_load_barrier is not None:
+            logger.info("Waiting at barrier after load")
+            vllm_config.model_config.after_load_barrier.wait()
+            logger.info("Barrier after load passed")
 
     def _initialize_kv_caches(
             self, vllm_config: VllmConfig) -> tuple[int, int, KVCacheConfig]:

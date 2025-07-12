@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import (TYPE_CHECKING, Any, Callable, ClassVar, Literal, Optional,
                     Protocol, TypeVar, Union, cast, get_args, get_origin)
 from multiprocessing import Queue
+from multiprocessing.synchronize import Barrier
 
 import torch
 from pydantic import BaseModel, Field, PrivateAttr
@@ -411,8 +412,11 @@ class ModelConfig:
     """ Queue to push gpu worker step times to """
     gctx_config: dict[str, Any] = None
     """ Config for gctx stuff """
-
-
+    before_load_barrier: Barrier = None
+    """ Barrier waited at before loading model """
+    after_load_barrier: Barrier = None
+    """ Barrier waited at after loading model """
+    
 
     def compute_hash(self) -> str:
         """
