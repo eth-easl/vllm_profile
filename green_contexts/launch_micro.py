@@ -4,10 +4,12 @@ import arg_utils
 
 if __name__ == "__main__":
 
-    parser = arg_utils.create_inference_parser()
+    parser = arg_utils.create_llm_parser()
+    arg_utils.add_interference_args(parser)
     parser.add_argument("-o", "--path-out", type=str, default=None, help=f"path for step timings")
     parser.add_argument("--gctx-sm", type=int, default=None)
     args = parser.parse_args()
+    arg_utils.apply_vllm_verbose(args)
 
     has_interference = arg_utils.has_interference(args)
     import torch.multiprocessing as mp

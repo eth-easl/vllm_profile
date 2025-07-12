@@ -9,8 +9,10 @@ import numpy as np
 from multiprocessing import Queue
 import os
 
+
 from vllm import LLM, SamplingParams
 from vllm.inputs import PromptType
+from vllm.config import SyncConfig
 import torch
 import libgctx.gctx as gctx
 
@@ -49,28 +51,38 @@ def handle_queue(queue: Queue, out_path: str):
 
     if queue is not None:
 
+        step_times = []
+
         try:
-            if out_path is not None:
-                os.makedirs(os.path.dirname(out_path), exist_ok=True)
-
-                with open(out_path, 'w') as file_out:
-                    file_out.write(f"step_global,step_batch,time_ms\n")
-                    step_offset = None
-                    
-                    while (entry := queue.get(timeout=5)) != -1:
-
-                        if step_offset is None:
-                            step_offset = entry[0]
-                        file_out.write(f"{entry[0]},{entry[0] - step_offset},{entry[1]}\n")
-                
-                print(f"Wrote step times to {out_path}")
-        
-            else:
-                while queue.get(timeout=5) != -1:
-                    _ = queue.get()
+            while (entry := queue.get(timeout=5)) != -1:
+                step_times.append(entry)
 
         except TimeoutError as e:
             print(f"WARNING: Queue did not contain end symbol (-1)")
+
+        if len(step_times) > 0:
+            first_step = step_times[0]
+            remaining_steps = step_times[1:]
+            tpot = None
+
+            if len(remaining_steps) > 0:
+                tpot = sum(map(lambda e: e[1], remaining_steps)) / len(remaining_steps)
+
+            print(
+                f"TTFT: {round(first_step[1], 3):.3f} ms" +
+                ("" if tpot is None else f", TPOT: {round(tpot, 3):.3f} ms")
+            )
+
+        if out_path is not None:
+            os.makedirs(os.path.dirname(out_path), exist_ok=True)
+
+            with open(out_path, 'w') as file_out:
+                file_out.write(f"step_global,step_batch,time_ms\n")
+                
+                for entry in step_times:
+                    file_out.write(f"{entry[0]},{entry[0] - first_step[0]},{entry[1]}\n")
+            
+            print(f"Wrote step times to {out_path}")
 
 def run_iteration(
         i: int,
@@ -99,7 +111,7 @@ def run_iteration(
 
     handle_queue(step_time_queue, step_time_out_path)
     
-    print(f"Batch {i} took {start.elapsed_time(end)} ms")
+    print(f"Batch {i} took {round(start.elapsed_time(end), 3):.3f} ms")
 
 
 def run_llm(
@@ -111,8 +123,13 @@ def run_llm(
         path_step_times: str = None,
         barrier: multiprocessing.synchronize.Barrier = None,
         gctx_sm_count: int = None,
+        gctx_split_indx: int = 0,
+        sync_config: SyncConfig = SyncConfig.empty_config(),
+        add_vllm_kwargs: dict = {},
     ):
 
+    print(torch.cuda.device_count())
+        
     sampling_params = SamplingParams(
         max_tokens=num_tokens,
         min_tokens=num_tokens,
@@ -124,21 +141,26 @@ def run_llm(
 
     gctx_config = {
         "path_python": gctx.PATH_PYTHON,
-        "sm_count": gctx_sm_count
+        "sm_count": gctx_sm_count,
+        "index": gctx_split_indx,
     } if gctx_sm_count is not None else None
 
     assert model in model_names, f"Unknown model {model}"
+
+    max_model_len = batch_size*(prompt_size + num_tokens)
     
     llm = LLM(
         model=model_names[model],
         max_num_seqs=batch_size,
-        max_num_batched_tokens=max(batch_size*prompt_size, 2048), # TODO
-        max_model_len=max(batch_size*prompt_size, 2048),
+        max_num_batched_tokens=max_model_len,
+        max_model_len=max_model_len,
         enable_chunked_prefill=False,
-        gpu_memory_utilization=0.8,
+        gpu_memory_utilization=0.3,
         dtype="bfloat16",
         step_time_queue=step_time_queue,
         gctx_config=gctx_config,
+        sync_config=sync_config,
+        **add_vllm_kwargs
     )
     
     print("Model initialization completed")

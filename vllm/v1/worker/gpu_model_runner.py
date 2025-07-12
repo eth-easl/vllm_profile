@@ -13,7 +13,7 @@ from multiprocessing import Queue
 
 from vllm.attention import AttentionType, get_attn_backend
 from vllm.attention.layer import Attention
-from vllm.config import (CompilationLevel, VllmConfig,
+from vllm.config import (CompilationLevel, VllmConfig, SyncConfig,
                          get_layers_from_vllm_config)
 from vllm.distributed.kv_transfer import (get_kv_transfer_group,
                                           has_kv_transfer_group)
@@ -104,14 +104,18 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         self.speculative_config = vllm_config.speculative_config
         self.prompt_adapter_config = vllm_config.prompt_adapter_config
         self.observability_config = vllm_config.observability_config
-        self.times_called = 0
+
+        self.step_total = 0
+        self.step_current = 0
+        self.num_invocation = 0
 
         self.profile_prefill = self.vllm_config.model_config.profile_prefill
         self.profile_decode = self.vllm_config.model_config.profile_decode
         self.profile_full = self.vllm_config.model_config.profile_full
         self.profile_step_start = self.vllm_config.model_config.profile_step_start
-        self.step_time_queue: Queue = self.vllm_config.model_config.step_time_queue
 
+        self.step_time_queue: Queue = self.vllm_config.model_config.step_time_queue
+        self.sync_config: SyncConfig = self.vllm_config.model_config.sync_config
 
         from vllm.model_executor.models.utils import set_cpu_offload_max_bytes
         set_cpu_offload_max_bytes(
@@ -138,7 +142,9 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         
         # time.sleep(1)
         if self.gctx_config is not None:
+
             print("GCTX config defined, setting settings")
+
             gctx_path_python = self.gctx_config.get("path_python")
 
             from importlib.machinery import SourceFileLoader
@@ -154,13 +160,15 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 assert_mps = True,
             )
 
-            gctx_split.set_current_ctx(0)
-            self.new_stream = gctx_split.get_stream_ptr(0)
+            gctx_split_indx = self.gctx_config.get("index", 0)
+
+            logger.info(f"Using GCTX split {gctx_split_indx}")
+
+            gctx_split.set_current_ctx(gctx_split_indx)
+            self.new_stream = gctx_split.get_stream_ptr(gctx_split_indx)
             torch.cuda.set_stream(
                 torch.cuda.get_stream_from_external(self.new_stream)
             )
-
-            print("GCTX split set up")
 
         self.barrier = None
         self.inter_thread = None
@@ -1145,15 +1153,19 @@ class GPUModelRunner(LoRAModelRunnerMixin):
     ) -> Union[ModelRunnerOutput, IntermediateTensors]:
         # Update KVConnector with the KVConnector metadata forward().
 
-        if not self.step_time_queue:
-            print(f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
+        # logger.info(f"invocation: {self.num_invocation}, step (current/total): {self.step_current}/{self.step_total}")
+
+        if self.step_current == 0:
+            self.sync_config.at_prefill(self.num_invocation)
+        elif self.step_current == 1:
+            self.sync_config.at_decode(self.num_invocation)
 
         self.start_event.record()
 
-        if (self.profile_prefill or self.profile_full) and (self.times_called == self.profile_step_start):
+        if (self.profile_prefill or self.profile_full) and (self.step_total == self.profile_step_start):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
-        elif self.profile_decode and (self.times_called == (self.profile_step_start + 1)):
+        elif self.profile_decode and (self.step_total == (self.profile_step_start + 1)):
             print(f"================= Start profiling")
             torch.cuda.cudart().cudaProfilerStart()
 
@@ -1168,7 +1180,13 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 # end of benchmark
                 # print(f"============ END OF BENCHMARK")
                 torch.cuda.cudart().cudaProfilerStop()
-            self.times_called += 1
+            
+            logger.info(f"No scheduled tokens (at {self.num_invocation}-{self.step_current}), returning empty output")
+
+            # self.step_total += 1
+            self.step_current = 0
+            self.num_invocation += 1
+            
             if self.inter_config and self.inter_config.inter_sm:
                 # wait for the interference stream to finish, when doing intre_sm
                 # (launching one big kernel for the whole decode)
@@ -1180,26 +1198,6 @@ class GPUModelRunner(LoRAModelRunnerMixin):
                 self.step_time_queue.put(-1)
 
             return EMPTY_MODEL_RUNNER_OUTPUT
-
-        # run interference kernel
-        if self.inter_config:
-            # decode-only
-            if (self.inter_config.inter_decode and (self.start_at_next)):
-                if self.inter_config.inter_sm:
-                    print(f"********* Before barrier")
-                    self.barrier.wait()
-                    self.start_at_next = False
-                elif self.inter_config.intra_sm:
-                    print(f"*********** Call run!")
-                    self.inter_class.run(**(self.run_args))
-                self.inter_started = True
-
-        if (
-            (not self.inter_started)
-            or
-            (self.inter_config and self.inter_config.intra_sm)
-        ):
-            self.start_at_next = True
 
         # Prepare the decoder inputs.
         attn_metadata, logits_indices, spec_decode_metadata = (
@@ -1464,7 +1462,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         if has_kv_transfer_group():
             get_kv_transfer_group().clear_connector_metadata()
 
-        if self.profile_prefill and (self.times_called == self.profile_step_start):
+        if self.profile_prefill and (self.step_total == self.profile_step_start):
             print(f"================= Stop profiling")
             torch.cuda.cudart().cudaProfilerStop()
 
@@ -1476,11 +1474,13 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             
         step_time = self.start_event.elapsed_time(self.end_event)
 
+        logger.info(f"Step {self.num_invocation}-{self.step_current} ({self.step_total}) took {round(step_time, 3):.3f} ms")
+
         if self.step_time_queue is not None:
-            self.step_time_queue.put((self.times_called, step_time))
-        else:
-            print(f"Step {self.times_called} took {step_time} ms")
-        self.times_called += 1
+            self.step_time_queue.put((self.step_total, step_time))
+
+        self.step_total += 1
+        self.step_current += 1
 
         return ModelRunnerOutput(
             req_ids=self.input_batch.req_ids,

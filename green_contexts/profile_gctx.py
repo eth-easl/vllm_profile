@@ -63,7 +63,7 @@ if __name__ == "__main__":
     parser.add_argument("-l", "--label", type=str, default=None, help="label for results")
     
     # add args for inference parameters
-    arg_utils.add_inference_args(parser)
+    arg_utils.add_llm_args(parser)
 
     args = parser.parse_args()
 

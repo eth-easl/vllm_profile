@@ -218,6 +218,28 @@ def get_field(cls: ConfigType, name: str) -> Field:
 TokenizerMode = Literal["auto", "slow", "mistral", "custom"]
 ModelDType = Literal["auto", "half", "float16", "bfloat16", "float", "float32"]
 
+class SyncConfig:
+
+    def __init__(self, position, barrier, num_invocation):
+        self.barrier: Barrier = barrier
+        self.position = position
+        self.num_invocation = num_invocation
+    
+    def at_decode(self, invocation):
+        if self.position == "decode" and self.num_invocation == invocation:
+            logger.info(f"Waiting at decode barrier")
+            self.barrier.wait()
+            logger.info(f"Decode barrier completed")
+    
+    def at_prefill(self, invocation):
+        if self.position == "prefill" and self.num_invocation == invocation:
+            logger.info(f"Waiting at prefill barrier")
+            self.barrier.wait()
+            logger.info(f"Prefill barrier completed")
+
+    @classmethod
+    def empty_config(cls):
+        return cls("none", None, 0)
 
 @config
 @dataclass
@@ -412,6 +434,8 @@ class ModelConfig:
     """ Queue to push gpu worker step times to """
     gctx_config: dict[str, Any] = None
     """ Config for gctx stuff """
+    sync_config: SyncConfig = field(default_factory=SyncConfig.empty_config)
+    """ Config for multi-vllm sync """
     before_load_barrier: Barrier = None
     """ Barrier waited at before loading model """
     after_load_barrier: Barrier = None

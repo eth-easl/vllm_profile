@@ -29,7 +29,7 @@ from vllm.config import (BlockSize, CacheConfig, CacheDType, CompilationConfig,
                          PrefixCachingHashAlgo, PromptAdapterConfig,
                          SchedulerConfig, SchedulerPolicy, SpeculativeConfig,
                          TaskOption, TokenizerMode, TokenizerPoolConfig,
-                         VllmConfig, get_attr_docs, get_field)
+                         VllmConfig, SyncConfig, get_attr_docs, get_field)
 from vllm.executor.executor_base import ExecutorBase
 from vllm.logger import init_logger
 from vllm.model_executor.layers.quantization import QuantizationMethods
@@ -400,6 +400,7 @@ class EngineArgs:
     profile_step_start: int = 0
     step_time_queue: Queue = None
     gctx_config: Optional[Dict[str, Any]] = None
+    sync_config: SyncConfig = SyncConfig.empty_config()
     before_load_barrier: Barrier = None
     after_load_barrier: Barrier = None
 
@@ -940,6 +941,7 @@ class EngineArgs:
             profile_step_start=self.profile_step_start,
             step_time_queue=self.step_time_queue,
             gctx_config=self.gctx_config,
+            sync_config=self.sync_config,
             before_load_barrier=self.before_load_barrier,
             after_load_barrier=self.after_load_barrier,
         )
@@ -1169,7 +1171,6 @@ class EngineArgs:
             collect_detailed_traces=self.collect_detailed_traces,
         )
 
-        print(f"************************************************** interference_config_json is {self.interference_config_json}")
         if self.interference_config_json:
             with open(self.interference_config_json, 'r') as f:
                 inter_config_dict = json.load(f)
