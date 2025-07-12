@@ -10,8 +10,8 @@ def read_config(config_file):
         config_dict = json.load(f)
     return config_dict
 
-def run_alone(kernel, run_args, stream, num_runs):
-    print(f"Running {kernel.__class__.__name__} alone for {num_runs} runs")
+def run_alone(kernel, run_args, stream, num_runs, k_idx):
+    print(f"Running {kernel.__class__.__name__} {k_idx} alone for {num_runs} runs")
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
     
@@ -27,7 +27,7 @@ def run_alone(kernel, run_args, stream, num_runs):
         lats.append(elapsed_time)
         print(f"Run {i+1}: {elapsed_time:.2f} ms")
 
-    print(f"P90 latency for {kernel.__class__.__name__} alone: {np.quantile(lats, 0.9):.2f} ms")
+    print(f"P90 latency for {kernel.__class__.__name__} {k_idx} alone: {np.quantile(lats, 0.9):.2f} ms")
     print("-" * 50)
 
 
@@ -40,7 +40,7 @@ def run_colocated(
     stream_b,
     num_runs
 ):
-    print(f"Running {kernel_a.__class__.__name__} and {kernel_b.__class__.__name__} colocated for {num_runs} runs")
+    print(f"Running {kernel_a.__class__.__name__} 1 and {kernel_b.__class__.__name__} 2 colocated for {num_runs} runs")
     start_a = torch.cuda.Event(enable_timing=True)
     end_a = torch.cuda.Event(enable_timing=True)
     start_b = torch.cuda.Event(enable_timing=True)
@@ -68,10 +68,10 @@ def run_colocated(
         lats_a.append(elapsed_time_a)
         lats_b.append(elapsed_time_b)
 
-        print(f"Run {i+1}: {kernel_a.__class__.__name__} took {elapsed_time_a:.2f} ms, {kernel_b.__class__.__name__} took {elapsed_time_b:.2f} ms")
+        print(f"Run {i+1}: {kernel_a.__class__.__name__} 1 took {elapsed_time_a:.2f} ms, {kernel_b.__class__.__name__} 2 took {elapsed_time_b:.2f} ms")
     
-    print(f"P90 latency for {kernel_a.__class__.__name__} colocated: {np.quantile(lats_a, 0.9):.2f} ms")
-    print(f"P90 latency for {kernel_b.__class__.__name__} colocated: {np.quantile(lats_b, 0.9):.2f} ms")
+    print(f"P90 latency for {kernel_a.__class__.__name__} 1 colocated: {np.quantile(lats_a, 0.9):.2f} ms")
+    print(f"P90 latency for {kernel_b.__class__.__name__} 2 colocated: {np.quantile(lats_b, 0.9):.2f} ms")
     print("-" * 50)
 
 if __name__ == "__main__":
@@ -83,6 +83,7 @@ if __name__ == "__main__":
     parser.add_argument("--num_floats_a", type=int, default=7864320, help="Number of floats for kernel A")
     parser.add_argument("--num_floats_b", type=int, default=5242880, help="Number of floats for kernel B")
     parser.add_argument("--num_runs", type=int, default=5, help="Number of runs")
+    parser.add_argument("--run_alone", action="store_true", help="Run kernel A alone")
     args = parser.parse_args()
 
     # read configs
@@ -115,16 +116,17 @@ if __name__ == "__main__":
     stream_b = torch.cuda.get_stream_from_external(data.get_stream_ptr(1))
     
     # execute each kernel in isolation
-    run_alone(kernel_a, config_a["run_args"], stream_a, args.num_runs)
-    run_alone(kernel_b, config_b["run_args"], stream_b, args.num_runs)
+    run_alone(kernel_a, config_a["run_args"], stream_a, args.num_runs, 1)
+    run_alone(kernel_b, config_b["run_args"], stream_b, args.num_runs, 2)
     
     # run kernels colocated
-    run_colocated(
-        kernel_a,
-        kernel_b,
-        config_a["run_args"],
-        config_b["run_args"],
-        stream_a,
-        stream_b,
-        args.num_runs
-    )
+    if not args.run_alone:
+        run_colocated(
+            kernel_a,
+            kernel_b,
+            config_a["run_args"],
+            config_b["run_args"],
+            stream_a,
+            stream_b,
+            args.num_runs
+        )
