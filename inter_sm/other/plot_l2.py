@@ -137,7 +137,7 @@ if __name__ == "__main__":
     lat_ax.bar(
         range(len(slowdown_1)),
         list(slowdown_1.values()),
-        label="Slowdown\nunder colocation",
+        label="Slowdown\nwhen colocated",
         alpha=0.7,
     )
     # lat_ax.plot(list(slowdown_2.keys()), list(slowdown_2.values()), label="Slowdown CopyKernel 2", marker='o')
@@ -155,6 +155,7 @@ if __name__ == "__main__":
         [m[0] for m in metrics_1.values()],
         label="L2 Hit Rate\nin isolation [%]",
         marker="o",
+        markersize=4,
         color="black",
     )
     # metric_ax.plot(list(metrics_2.keys()), [m[0] for m in metrics_2.values()], label="L2 Hit Rate CopyKernel 2", linestyle='--', color='tab:green')
@@ -176,8 +177,8 @@ if __name__ == "__main__":
         color="black",
     )
 
-    metric_ax.set_ylabel("L2 Hit Rate\nLoaded Byte Ratio")
-    # metric_ax.set_ylim(0, 115)  # Assuming hit rate is
+    metric_ax.set_ylabel("L2 Hit Rate\nLoaded Bytes Ratio")
+    metric_ax.set_ylim(0, 110)  # Assuming hit rate is
 
     metric_handles, metric_labels = metric_ax.get_legend_handles_labels()
     lat_handles, lat_labels = lat_ax.get_legend_handles_labels()
