@@ -178,13 +178,17 @@ class Worker(WorkerBase):
         """
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
-
-        _, total_gpu_memory = torch.cuda.mem_get_info()
+        
+        # NOTE: fix for calculating free memory from:
+        # https://github.com/MiladInk/vllm/pull/1/files
+        old_free_gpu_memory, total_gpu_memory = torch.cuda.mem_get_info()
+        already_used_gpu_memory = total_gpu_memory - old_free_gpu_memory
         # Execute a forward pass with dummy inputs to profile the memory usage
         # of the model.
         self.model_runner.profile_run()
 
         free_gpu_memory, _ = torch.cuda.mem_get_info()
+        logger.info(f"MEM free: {free_gpu_memory}, total: {total_gpu_memory}")
         # NOTE(woosuk): Here we assume that the other processes using the same
         # GPU did not change their memory usage during the profiling.
         assert self.init_gpu_memory > free_gpu_memory, (
@@ -195,7 +199,7 @@ class Worker(WorkerBase):
 
         # Get the peak memory allocation recorded by torch
         peak_memory = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
-
+        peak_memory -= already_used_gpu_memory 
         # Check for any memory left around that may have been allocated on the
         # gpu outside of `torch`. NCCL operations, for example, can use a few
         # GB during a forward pass
