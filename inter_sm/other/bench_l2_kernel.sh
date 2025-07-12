@@ -18,7 +18,7 @@ for NUM_FLOATS in $(seq 524288 524288 8388608); do
     OUTPUT_FILE="${OUTPUT_DIR}/nf_${NUM_FLOATS}"
         # --set full \
     ncu \
-        --metrics lts__throughput.avg.pct_of_peak_sustained_elapsed,lts__t_sector_hit_rate.pct \
+        --metrics lts__t_sector_hit_rate.pct,lts__throughput.avg.pct_of_peak_sustained_elapsed,dram__bytes_read.sum,lrc__lts2lrc_sectors_op_read.sum \
         -f -o ${OUTPUT_FILE}.ncu-rep \
         python3 colocate_benchmarks.py \
             --config_a ${CONFIG} \

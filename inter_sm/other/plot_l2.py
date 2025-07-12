@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import os
 import pandas as pd
 
+scaling_factor = {"Kbyte": 2**10, "Mbyte": 2**20, "Gbyte": 2**30}
 
 def read_lats(files):
     lats_1_iso = []
@@ -59,6 +60,8 @@ def read_lats(files):
 def read_ncu_metrics(files):
     L2_HIT_RATE = "lts__t_sector_hit_rate.pct"
     L2_THROUGHPUT = "lts__throughput.avg.pct_of_peak_sustained_elapsed"
+    MEM_TO_L2="dram__bytes_read.sum"
+    L2_TO_L1="lrc__lts2lrc_sectors_op_read.sum"
 
     metrics_1 = []
     metrics_2 = []
@@ -71,12 +74,15 @@ def read_ncu_metrics(files):
         df = pd.read_csv(os.path.join(args.input_folder, f))
         l2_hit_df = df[df["Metric Name"] == L2_HIT_RATE]
         l2_throughput_df = df[df["Metric Name"] == L2_THROUGHPUT]
+        mem_to_l2_df = df[df["Metric Name"] == MEM_TO_L2]
+        l2_to_l1_df = df[df["Metric Name"] == L2_TO_L1]
 
         metrics_1.append(
             (
                 mb,
                 l2_hit_df["Metric Value"].values[0],
                 l2_throughput_df["Metric Value"].values[0],
+                l2_to_l1_df["Metric Value"].values[0] * 32 / (mem_to_l2_df["Metric Value"].values[0] * scaling_factor[mem_to_l2_df["Metric Unit"].values[0]]),
             )
         )
         metrics_2.append(
@@ -84,6 +90,7 @@ def read_ncu_metrics(files):
                 mb,
                 l2_hit_df["Metric Value"].values[1],
                 l2_throughput_df["Metric Value"].values[1],
+                l2_to_l1_df["Metric Value"].values[1] * 32 / (mem_to_l2_df["Metric Value"].values[1] * scaling_factor[mem_to_l2_df["Metric Unit"].values[1]]),
             )
         )
 
@@ -92,11 +99,11 @@ def read_ncu_metrics(files):
     metrics_2 = sorted(metrics_2, key=lambda x: x[0])
 
     metrics_1_dict = {
-        metrics_1[k][0]: (metrics_1[k][1], metrics_1[k][2])
+        metrics_1[k][0]: (metrics_1[k][1], metrics_1[k][2], metrics_1[k][3])
         for k in range(len(metrics_1))
     }
     metrics_2_dict = {
-        metrics_2[k][0]: (metrics_2[k][1], metrics_2[k][2])
+        metrics_2[k][0]: (metrics_2[k][1], metrics_2[k][2], metrics_2[k][3])
         for k in range(len(metrics_2))
     }
 
@@ -151,17 +158,26 @@ if __name__ == "__main__":
         color="black",
     )
     # metric_ax.plot(list(metrics_2.keys()), [m[0] for m in metrics_2.values()], label="L2 Hit Rate CopyKernel 2", linestyle='--', color='tab:green')
+    # metric_ax.plot(
+    #     range(len(metrics_1)),
+    #     [m[1] for m in metrics_1.values()],
+    #     label="L2 Throughput\nin isolation [%]",
+    #     marker="x",
+    #     color="black",
+    # )
+    # metric_ax.plot(list(metrics_2.keys()), [m[1] for m in metrics_2.values()], label="L2 Throughput CopyKernel 2", linestyle=':', color='tab:red')
+    ratios = [m[2] / max(metrics_1.values(), key=lambda x: x[2])[2] * 100 for m in metrics_1.values()]
+    print(ratios)
     metric_ax.plot(
         range(len(metrics_1)),
-        [m[1] for m in metrics_1.values()],
-        label="L2 Throughput\nin isolation [%]",
+        ratios,
+        label="Loaded Bytes Ratio\n[L2/Mem]",
         marker="x",
         color="black",
     )
-    # metric_ax.plot(list(metrics_2.keys()), [m[1] for m in metrics_2.values()], label="L2 Throughput CopyKernel 2", linestyle=':', color='tab:red')
 
-    metric_ax.set_ylabel("L2 Hit Rate\nL2 Throughput")
-    metric_ax.set_ylim(0, 115)  # Assuming hit rate is
+    metric_ax.set_ylabel("L2 Hit Rate\nLoaded Byte Ratio")
+    # metric_ax.set_ylim(0, 115)  # Assuming hit rate is
 
     metric_handles, metric_labels = metric_ax.get_legend_handles_labels()
     lat_handles, lat_labels = lat_ax.get_legend_handles_labels()
