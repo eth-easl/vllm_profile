@@ -20,9 +20,9 @@ VLLM_LOGGING_CONFIG_PATH = envs.VLLM_LOGGING_CONFIG_PATH
 VLLM_LOGGING_LEVEL = envs.VLLM_LOGGING_LEVEL
 VLLM_LOGGING_PREFIX = envs.VLLM_LOGGING_PREFIX
 
-_FORMAT = (f"{VLLM_LOGGING_PREFIX}%(levelname)s %(asctime)s "
-           "[%(filename)s:%(lineno)d] %(message)s")
-_DATE_FORMAT = "%m-%d %H:%M:%S"
+_FORMAT = (f"\033[90m{VLLM_LOGGING_PREFIX}%(levelname).3s %(asctime)s \033[36m(%(process)d)\033[90m "
+           "\033[95m[%(filename)s:%(lineno)d]\033[0m %(message)s")
+_DATE_FORMAT = "%H:%M:%S"
 
 DEFAULT_LOGGING_CONFIG = {
     "formatters": {
