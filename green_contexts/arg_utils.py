@@ -1,15 +1,32 @@
 import argparse
 import os
 
-def add_llm_args(parser: argparse.ArgumentParser):
+def add_llm_args(
+        parser: argparse.ArgumentParser,
+        exclude: list[str] = [],
+    ):
     """Add all inference-related arguments to the given parser."""
-    parser.add_argument("--model", type=str, default="llama", help="model to run")
-    parser.add_argument("--num-tokens", type=int, default=100, help="Number of tokens to generate")
-    parser.add_argument("--prompt-size", type=int, default=1000, help="Number of tokens in the prompt")
-    parser.add_argument("--batch-size", type=int, default=1, help="Batch size used for serving")
-    parser.add_argument("--num-warmup", type=int, default=2, help="Number of warmup steps")
-    parser.add_argument("-v", "--verbose", action="store_true")
-    parser.add_argument("--hf-offline", action="store_true", help="don't connect to HF (use cached models)")
+
+    args_to_add = [
+        ("--model", {"type": str, "default": "llama", "help": "model to run"}),
+        ("--num-tokens", {"type": int, "default": 100, "help": "Number of tokens to generate"}),
+        ("--prompt-size", {"type": int, "default": 1000, "help": "Number of tokens in the prompt"}),
+        ("--batch-size", {"type": int, "default": 1, "help": "Batch size used for serving"}),
+        ("--num-warmup", {"type": int, "default": 2, "help": "Number of warmup steps"}),
+        (("-v", "--verbose"), {"action": "store_true"}),
+        ("--hf-offline", {"action": "store_true", "help": "don't connect to HF (use cached models)"}),
+    ]
+
+    for arg_names, kwargs in args_to_add:
+
+        if not isinstance(arg_names, tuple):
+            arg_names = (arg_names, )
+
+        should_exclude = any(name in exclude for name in arg_names)
+        
+        if not should_exclude:
+            parser.add_argument(*arg_names, **kwargs)
+
     return parser
 
 def create_llm_parser():
@@ -82,3 +99,13 @@ def get_and_remove(args: argparse.Namespace, key: str):
     value = vars(args).get(key)
     delattr(args, key)
     return value
+
+def write_csv(file, line_contents: list):
+    file.write(",".join(map(lambda e: str(e), line_contents)) + "\n")
+
+def write_all_settings(path: str, args: argparse.Namespace):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as file_out:
+        write_csv(file_out, ["key", "value"])
+        for k, v in vars(args).items():
+            write_csv(file_out, [k, v])

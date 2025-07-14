@@ -49,6 +49,9 @@ def handle_queue(queue: Queue, out_path: str):
     - no effect if queue is `None`
     """
 
+    ttft = None
+    tpot = None
+
     if queue is not None:
 
         step_times = []
@@ -61,15 +64,17 @@ def handle_queue(queue: Queue, out_path: str):
             print(f"WARNING: Queue did not contain end symbol (-1)")
 
         if len(step_times) > 0:
+
             first_step = step_times[0]
             remaining_steps = step_times[1:]
-            tpot = None
+
+            ttft = first_step[1]
 
             if len(remaining_steps) > 0:
                 tpot = sum(map(lambda e: e[1], remaining_steps)) / len(remaining_steps)
 
             print(
-                f"TTFT: {round(first_step[1], 3):.3f} ms" +
+                f"TTFT: {round(ttft, 3):.3f} ms" +
                 ("" if tpot is None else f", TPOT: {round(tpot, 3):.3f} ms")
             )
 
@@ -83,6 +88,9 @@ def handle_queue(queue: Queue, out_path: str):
                     file_out.write(f"{entry[0]},{entry[0] - first_step[0]},{entry[1]}\n")
             
             print(f"Wrote step times to {out_path}")
+        
+    return (ttft, tpot)
+
 
 def run_iteration(
         i: int,
@@ -109,10 +117,10 @@ def run_iteration(
     end.record()
     torch.cuda.synchronize()
 
-    handle_queue(step_time_queue, step_time_out_path)
-    
     print(f"Batch {i} took {round(start.elapsed_time(end), 3):.3f} ms")
-
+   
+    return handle_queue(step_time_queue, step_time_out_path)
+    
 
 def run_llm(
         model: str,
@@ -126,9 +134,8 @@ def run_llm(
         gctx_split_indx: int = 0,
         sync_config: SyncConfig = SyncConfig.empty_config(),
         add_vllm_kwargs: dict = {},
+        repeat_until: multiprocessing.synchronize.Event = None,
     ):
-
-    print(torch.cuda.device_count())
         
     sampling_params = SamplingParams(
         max_tokens=num_tokens,
@@ -147,7 +154,7 @@ def run_llm(
 
     assert model in model_names, f"Unknown model {model}"
 
-    max_model_len = batch_size*(prompt_size + num_tokens)
+    max_model_len = (prompt_size + num_tokens)
     
     llm = LLM(
         model=model_names[model],
@@ -171,15 +178,33 @@ def run_llm(
         print(f"LLM arrived at barrier")
         barrier.wait()
 
+    run_kwargs = {
+        "llm": llm,
+        "sampling_params": sampling_params,
+        "batch_size": batch_size,
+        "prompt_size": prompt_size,
+        "step_time_queue": step_time_queue,
+    }
+
     for i in range(num_warmup_iterations):
         run_iteration(
-            i=f"w{i+1}", llm=llm, sampling_params=sampling_params, 
-            batch_size=batch_size, prompt_size=prompt_size,
-            step_time_queue=step_time_queue, step_time_out_path=None,
+            i=f"w{i+1}", step_time_out_path=None, **run_kwargs
         )
 
-    run_iteration(
-        i="r1", llm=llm, sampling_params=sampling_params, 
-        batch_size=batch_size, prompt_size=prompt_size,
-        step_time_queue=step_time_queue, step_time_out_path=path_step_times,
+    result = run_iteration(
+        i="r1", step_time_out_path=path_step_times, **run_kwargs
     )
+
+    if repeat_until is not None:
+        while not repeat_until.is_set():
+            i = 0
+            print(f"Starting new iteration as 'repeat_until' is not yet set")
+            run_iteration(
+                i=f"loop-{i}", step_time_out_path=None, **run_kwargs
+            )
+
+    return result
+
+if __name__ == "__main__":
+    logger.info("hello test")
+
