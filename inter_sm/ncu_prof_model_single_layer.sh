@@ -1,14 +1,14 @@
 #!/bin/bash
 
-export TMPDIR=/pub/scratch/elpaul/tmp
+export TMPDIR=/scratch/fstrati/temp
 mkdir -p $TMPDIR
 
 MODEL=llama
 PROFILE_TYPE=decode
 NUM_TOKENS=2
 NUM_REQUESTS=3
-MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
-INTER_FILE="inter_sm/l2_cache/l2_kernel_config.json"
+MODEL_CONFIG_FILE=/scratch/fstrati/models/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
+INTER_FILE="inter_sm/mem_bw/copy_kernel_config.json"
 
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
@@ -18,15 +18,14 @@ mkdir -p $OUTPUT_FOLDER
 
 # Note: we need to run with green contexts (but no interference)
 # this is why we provide the interference file
-for BATCH_SIZE in 1 8 16; do
-    for PROMPT_SIZE in 100 1000; do
+for BATCH_SIZE in 8 4 16 2; do
+    for PROMPT_SIZE in 16384 8192 4096 2048 1024; do
         NCU_PROFILE="${OUTPUT_FOLDER}/bs${BATCH_SIZE}_ps${PROMPT_SIZE}"
 
         # --set full \
         ncu --target-processes all \
             --profile-from-start off \
-            --replay-mode application \
-            --metrics lts__throughput.avg.pct_of_peak_sustained_elapsed,lts__t_sector_hit_rate.pct \
+            --set full \
             -f -o "$NCU_PROFILE".ncu-rep \
         python3 inter_sm/gcontext_test.py \
             --model $MODEL \

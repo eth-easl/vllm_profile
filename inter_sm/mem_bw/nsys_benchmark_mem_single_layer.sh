@@ -3,22 +3,22 @@
 MODEL=llama
 NUM_TOKENS=2
 PROFILE_TYPE=decode
-MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
+MODEL_CONFIG_FILE=/scratch/fstrati/models/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
 INTER_FILE="inter_sm/mem_bw/copy_kernel_config.json"
 
-NUM_REQUESTS=10
+NUM_REQUESTS=3
 NUM_WARMUPS=$(($NUM_REQUESTS-1))
-NUM_ITRS=5
+NUM_ITRS=1
 
 jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
 mv tmp.json "$MODEL_CONFIG_FILE"
 
-for BATCH_SIZE in 16; do
-    for PROMPT_SIZE in 1000; do
-        RESULTS="inter_sm/mem_bw/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/single_layer"
+for BATCH_SIZE in 8; do
+    for PROMPT_SIZE in 16384; do
+        RESULTS="inter_sm/mem_bw/results/bs${BATCH_SIZE}_ps${PROMPT_SIZE}/"
         mkdir -p $RESULTS
 
-        for TB in 68; do
+        for TB in 0 34 68 102 136; do
             echo "$TB"
             OUTPUT_FOLDER="$RESULTS/mem$TB"
             mkdir -p $OUTPUT_FOLDER

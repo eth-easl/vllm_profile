@@ -9,7 +9,7 @@ import argparse
 
 fontsize = 14
 
-metrics=["Memory Throughput", "DRAM Bandwidth"]
+metrics=[]#["Memory Throughput", "DRAM Bandwidth"]
 
 def read_ncu(ncu_profile: str) -> pd.DataFrame:
     # FIXME
@@ -35,7 +35,7 @@ def get_token_time(filename, prefill_offset, num_excluded_steps):
 
     values = values[num_excluded_steps:] # exclude first request
 
-    return np.average(values)
+    return np.percentile(values, 90)
 
 def get_data(directory, prefill_offset, num_excluded_steps, ncu_dir=None):
     vals = []
@@ -77,6 +77,8 @@ def get_data(directory, prefill_offset, num_excluded_steps, ncu_dir=None):
 def plot_data(data, x_input, fig_path, ncu_data=None):
     fig, ax = plt.subplots(figsize=(15, 5))
     metric_ax = ax.twinx()
+
+    print(f"data is {data}")
 
     ax.plot(x_input, data, marker='o')
     ax.set_xlabel("Number of Thread blocks in Interfering kernel", fontsize=fontsize)

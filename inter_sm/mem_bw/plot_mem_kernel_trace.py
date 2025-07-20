@@ -10,7 +10,7 @@ KERNEL_NAME="Kernel Name"
 START="Start (ms)"
 END="End (ms)"
 DURATION="Duration (ms)"
-MEM="DRAM Throughput"
+MEM="Memory Throughput"
 L2_Thr="L2 Cache Throughput"
 L2_Hit="L2 Hit Rate"
 
@@ -24,13 +24,11 @@ interference_kernels = [
     "sleep_kernel",
 ]
 
-#traces = ["iso",  "mem68"]
-#lats_order = ["mem136", "mem68", "mem34", "iso"]
-#lats_order = ["mem68"]
+traces = ["iso", "mem136"]
+lats_order = ["mem136", "mem102" , "mem68", "mem34", "iso"]
 
-traces = ["iso",  "l2_1048576", "l2_2097152"]
-#lats_order = ["1048576"]
-lats_order = [ "1048576", "2097152" , "iso"]
+patterns = [ "/" ,  "|", "\\" , "-" , "x" , "*", "o", "O", ".", "*" ]
+fontsize = 14
 
 def read_sqlite_trace(nsys_trace: str) -> list:
     conn = sqlite3.connect(nsys_trace)
@@ -67,22 +65,32 @@ def plot_abs_lats(ax, lats: dict, bar: bool = False, log_scale: bool = False):
     num_kernels = len(list(lats.values())[0])
     x = range(num_kernels)
 
-    print(lats)
-    for lo in lats_order:
+    for i,lo in enumerate(lats_order):
+        print(i)
         if lo in lats:
             print(lo, sum(lats[lo]))
+            label_new=lo.replace("mem", "copy")
+            if label_new=="iso":
+                label_new="isolation"
+
             if bar:
-                ax.bar(x, lats[lo], label=lo)
+                ax.bar(x, lats[lo], label=label_new, hatch=patterns[i])
             else:
                 ax.plot(x, lats[lo], label=lo, marker="o", markersize=3)
 
     # create x-ticks with 6 evenly spaced labels between 0 and num_kernels
     xticks = np.linspace(0, num_kernels-1, 6).astype(int)
     ax.set_xticks(xticks)
-    ax.set_xticklabels([f"K{i+1}" for i in xticks])
+    # ax.set_xticklabels([f"K{i+1}" for i in xticks])
 
-    ax.set_xlabel("Kernel")
-    ax.set_ylabel("Kernel Latency [ms]")
+    # ax.set_xlabel("Kernel")
+    # ax.set_ylabel("Kernel Latency [ms]")
+
+    ax.set_xticklabels([f"K{i + 1}" for i in xticks], fontsize=fontsize)
+
+    ax.set_xlabel("Kernel", fontsize=fontsize)
+    ax.set_ylabel("Kernel Latency [ms]", fontsize=fontsize)
+    ax.tick_params(axis='both', which='major', labelsize=fontsize)
 
     # y-axis to be log scale
     if log_scale:
@@ -95,28 +103,31 @@ def plot_rel_slowdown_lats(ax, lats: dict):
 
     for lo in lats_order:
         print(len(lats[lo]), len(iso_lats))
+        print(lo, lats[lo], iso_lats)
         rel_slowdown = np.array(lats[lo]) / np.array(iso_lats)
         ax.bar(range(num_kernels), rel_slowdown, label=lo)
 
+    ax.hlines(y=1, xmin=0, xmax=num_kernels, color='black')
     # create x-ticks with 6 evenly spaced labels between 0 and num_kernels
     xticks = np.linspace(0, num_kernels-1, 6).astype(int)
     ax.set_xticks(xticks)
-    ax.set_xticklabels([f"K{i+1}" for i in xticks])
+    ax.set_xticklabels([f"K{i+1}" for i in xticks], fontsize=fontsize)
     ax.set_ylim(0)
 
     ax.set_xlabel("Kernel")
     ax.set_ylabel("Kernel Slowdown relative to iso")
 
 
-def plot_metric(ax, metric_name: str, metric: list, bar: bool = False, color="black"):
+def plot_metric(ax, metric_name: str, metric: list, bar: bool = False, color="black", marker='o'):
     label = "Utilization [%]"
     #label = "L2 Hit Rate [%]"
     x = range(len(metric))
     if bar:
         ax.bar(x, metric, label=metric_name, color=color, alpha=0.3)
     else:
-        ax.plot(x, metric, label=metric_name, color=color, linestyle="--", marker="o", markersize=3)
-    ax.set_ylabel(label)
+        ax.plot(x, metric, label=metric_name, color=color, linestyle="--", marker=marker, markersize=3, )
+    ax.set_ylabel(label, fontsize=fontsize)
+    ax.tick_params(axis='both', which='major', labelsize=fontsize)
 
 
 if __name__ == "__main__":
@@ -150,24 +161,22 @@ if __name__ == "__main__":
     kernel_metric_l2_thr = decode_metrics_df[L2_Thr].tolist()
     kernel_metric_l2_thr = [float(x) for x in kernel_metric_l2_thr]
 
-    #print(kernel_metric)
-
     # IMPORTANT: we rely on the order of kernels to be consistent across traces to merge ncu to nsys
-    fig, lat_ax = plt.subplots(figsize=(8, 2.5))
+    fig, lat_ax = plt.subplots(figsize=(8, 3.5))
     metric_ax = lat_ax.twinx()
 
     if args.rel_slowdown:
         plot_rel_slowdown_lats(lat_ax, lats)
-        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='grey')
-        plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar)
-        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='purple')
+        #plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar, color='blue', marker='*')
+        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='darkred', marker='o')
+        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='black', marker='s')
 
         plot_name = "rel_slowdown_lats.png"
     else:
         plot_abs_lats(lat_ax, lats, args.bar, args.log)
-        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='grey')
-        plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar)
-        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='purple')
+        #plot_metric(metric_ax, "L2 Hit Rate", kernel_metric_l2_hit, not args.bar, color='blue', marker='*')
+        plot_metric(metric_ax, "L2 Throughput", kernel_metric_l2_thr, not args.bar, color='darkred', marker='o')
+        plot_metric(metric_ax, "DRAM Throughput", kernel_metric_mem, not args.bar, color='black', marker='s')
 
         plot_name = "abs_lats" if not args.log else "abs_lats_log"
         plot_name = f"{plot_name}.png" if not args.bar else f"{plot_name}_bar.png"
@@ -181,8 +190,8 @@ if __name__ == "__main__":
     met_handles, met_labels = metric_ax.get_legend_handles_labels()
     handles = lat_handles + met_handles
     labels = lat_labels + met_labels
-    plt.legend(handles, labels, loc="center left", bbox_to_anchor=(1.1, 0.5))
+    plt.legend(handles, labels, loc="center left", bbox_to_anchor=(-0.025, 1.2), ncols=3, fontsize=fontsize)
 
-    plt.title("LLAMA-3.1-8B Decode with single hidden layer")
+    #plt.title("LLAMA-3.1-8B Decode with single hidden layer")
     plt.tight_layout()
     plt.savefig(os.path.join(args.input_folder, plot_name))

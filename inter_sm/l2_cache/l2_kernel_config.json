@@ -9,7 +9,8 @@
     "num_tb": 68,
     "num_threads_per_block": 1024,
     "num_floats": 524288,
-    "num_itrs": 1000000
+    "num_itrs": 1000000,
+    "set_percentage": false
   },
   "num_requests": 3,
   "inter_sm": true,
