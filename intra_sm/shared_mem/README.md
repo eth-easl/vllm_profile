@@ -1,6 +1,8 @@
 # Shared Memory Interference
 
-This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference in shared memory. The relevant section of the paper is **4.4.1**.
+This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference in shared memory. The relevant section of the paper is **4.4.1**. We use the `SharedMemCopyKernel` in order to create interference in shared memory. By controlling the memory access stride, we can control the resulting number of bank conflicts in shared memory and can thereby increase the pressure on the Shared Memory Pipeline Utilization.
+
+**Note:** The experiment presented in the paper is a different one and uses matix multiplication rather than LLM token generation.
 
 For all scripts below, ensure that in your `compute_config.json`
 - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on
