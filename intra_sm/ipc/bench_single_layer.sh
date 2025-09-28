@@ -1,27 +1,29 @@
 #!/bin/bash
 
-export CUDA_VISIBLE_DEVICES=3
-
+# Model to benchmark. Update the model config file path accordingly
 MODEL=gemma-1b
-MODEL_CONFIG_FILE=/pub/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
-INTERFERENCE_CONFIG=/pub/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
+MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
+INTERFERENCE_CONFIG=/pub/scratch/elpaul/vllm_profile/intra_sm/compute_config.json
 PROFILE_TYPE=decode
 NUM_TOKENS=2
-
 NUM_WARMUPS=5
 NUM_ITRS=10
 
 # make sure that we only profile a single hidden layer, set num_hidden_layers to 1
-jq --argjson name 1 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
-mv tmp.json "$MODEL_CONFIG_FILE"
+NUM_HIDDEN_LAYERS=1
+jq --argjson name $NUM_HIDDEN_LAYERS '.num_hidden_layers = $name' $MODEL_CONFIG_FILE > tmp.json
+mv tmp.json $MODEL_CONFIG_FILE
 
 for BATCH_SIZE in 1 8; do
     for PROMPT_SIZE in 100 1000; do
+
+        # increase IPC by choosing interference kernel with increasing ILP degree
+        # iso means that we are running vllm in isolation without any interference
         for comp_inter_kernel in iso fma_fp32_ilp2 fma_fp32_ilp4; do
             echo "Running with compute_inter_kernel: $comp_inter_kernel"
 
-            # set interference kernel in config for compute interference
+            # update the interference config file by setting the correct interference kernel name
             jq --arg name "$comp_inter_kernel" '.run_args.kernel_name = $name' "$INTERFERENCE_CONFIG" > tmp.json
             mv tmp.json "$INTERFERENCE_CONFIG"
             rm -f tmp.json
