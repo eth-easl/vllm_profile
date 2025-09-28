@@ -1,34 +1,39 @@
 #!/bin/bash
 
-export CUDA_VISIBLE_DEVICES=3
-
+# Model to benchmark, update the model config file path accordingly
 MODEL=gemma-1b
-MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
+MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
+# configure number of hidden layers to profile by changing the model's config.json file
+NUM_HIDDEN_LAYERS=26
+jq --argjson name $NUM_HIDDEN_LAYERS '.num_hidden_layers = $name' $MODEL_CONFIG_FILE > tmp.json
+mv tmp.json $MODEL_CONFIG_FILE
+
+INTERFERENCE_CONFIG=shared_mem_copy_kernel_config.json
+PROFILE_TYPE=full
 NUM_TOKENS=10
 NUM_WARMUPS=2
-PROFILE_TYPE=full
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/shared_mem/shared_mem_copy_kernel_config.json
-
-# make sure that we run full model, set num_hidden_layers to 26
-jq --argjson name 26 '.num_hidden_layers = $name' "$MODEL_CONFIG_FILE" > tmp.json
-mv tmp.json "$MODEL_CONFIG_FILE"
 
 for BATCH_SIZE in 1; do
     for PROMPT_SIZE in 1000; do
+
+        # set up output folder
         OUTPUT_FOLDER=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/full_decode
         mkdir -p $OUTPUT_FOLDER
 
-        for stride in 1 8 16 32; do
-            # set interference kernel in config for compute interference
+        # by increasing the memory access stride, we control the amount of shared memory bank conflicts
+        for stride in 0 1 8 16 32; do
+            echo "Running with stride: $stride"
+
+            # update the interference config file by setting the correct interference kernel name
             jq --argjson name "$stride" '.run_args.stride = $name' "$INTERFERENCE_CONFIG" > tmp.json
             mv tmp.json "$INTERFERENCE_CONFIG"
             rm -f tmp.json
 
             OUTPUT_FILE="${OUTPUT_FOLDER}/stride_${stride}"
 
-            # if compute_inter_kernel is iso, we do not need to set the interference config
-            if [ "$comp_inter_kernel" == "0" ]; then
+            # if the strides is 0, we don't run any interference kernel and don't set the interference config
+            if [ "$stride" == "0" ]; then
                 nsys profile \
                     -w true \
                     --trace cuda \

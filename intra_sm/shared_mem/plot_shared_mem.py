@@ -145,10 +145,6 @@ if __name__ == "__main__":
         plot_name = "abs_lats" if not args.log else "abs_lats_log"
         plot_name = f"{plot_name}.png" if not args.bar else f"{plot_name}_bar.png"
 
-    # set limit IPCs for the traces
-    # metric_ax.axhline(4-2.06, color="black", linestyle="--", label="ilp2 IPC limit")
-    # metric_ax.axhline(4-3.45, color="black", linestyle=":", label="ilp4 IPC limit")
-
     # adjust figure on left and make space for legend
     lat_handles, lat_labels = lat_ax.get_legend_handles_labels()
     met_handles, met_labels = metric_ax.get_legend_handles_labels()
@@ -156,6 +152,5 @@ if __name__ == "__main__":
     labels = lat_labels + met_labels
     plt.legend(handles, labels, loc="center left", bbox_to_anchor=(1.1, 0.5))
 
-    plt.title("Gemma3-1B Decode with single hidden layer")
     plt.tight_layout()
     plt.savefig(os.path.join(args.input_folder, plot_name))

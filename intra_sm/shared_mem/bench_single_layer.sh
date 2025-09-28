@@ -1,14 +1,12 @@
 #!/bin/bash
 
-export CUDA_VISIBLE_DEVICES=3
-
+# Model to benchmark. Update the model config file path accordingly
 MODEL=gemma-1b
-MODEL_CONFIG_FILE=/scratch/elpaul/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
-INTERFERENCE_CONFIG=/scratch/elpaul/vllm_profile/intra_sm/shared_mem/shared_mem_copy_kernel_config.json
+MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
+INTERFERENCE_CONFIG=shared_mem_copy_kernel_config.json
 PROFILE_TYPE=decode
 NUM_TOKENS=2
-
 NUM_WARMUPS=2
 NUM_ITRS=5
 
@@ -19,13 +17,14 @@ mv tmp.json "$MODEL_CONFIG_FILE"
 for BATCH_SIZE in 1; do
     for PROMPT_SIZE in 1000; do
         for stride in 0 1 8 16 32; do
-            echo "Running with compute_inter_kernel: $comp_inter_kernel"
+            echo "Running with stride: $stride"
 
-            # set interference kernel in config for compute interference
+            # update the interference config file by setting the correct interference kernel name
             jq --argjson name "$stride" '.run_args.stride = $name' "$INTERFERENCE_CONFIG" > tmp.json
             mv tmp.json "$INTERFERENCE_CONFIG"
             rm -f tmp.json
 
+            # set up output folder
             OUTPUT_FOLDER=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/single_layer/stride_"$stride"
             mkdir -p $OUTPUT_FOLDER
 
@@ -34,8 +33,8 @@ for BATCH_SIZE in 1; do
 
                 OUTPUT_FILE="${OUTPUT_FOLDER}/run_${i}"
 
-                # if compute_inter_kernel is iso, we do not need to set the interference config
-                if [ "$comp_inter_kernel" == "0" ]; then
+                # if the strides is 0, we don't run any interference kernel and don't set the interference config
+                if [ "$stride" == "0" ]; then
                     nsys profile \
                         -w true \
                         --trace cuda \
