@@ -136,20 +136,66 @@ __global__ void mul_fp32_ilp4(float *a, float *b, float *c, long long num_itr)
 
 __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, long long num_itr)
 {
-    // copies in to out, using memory coalescing
-    size_t start = threadIdx.x + blockDim.x * blockIdx.x;
-    size_t step = gridDim.x * blockDim.x;
+    using vec_t = float4;
+    size_t num_vecs = num_floats / 4;
+
+    // treat pointers as float4*
+    vec_t *in_vec = reinterpret_cast<vec_t*>(in);
+    // //vec_t *out_vec = reinterpret_cast<vec_t*>(out);
+    float res = 0;
+    float outf=0;
+    size_t tid = threadIdx.x + blockIdx.x * blockDim.x;
+
+    size_t vec_start = threadIdx.x + blockDim.x * blockIdx.x;
+    size_t vec_step = gridDim.x * blockDim.x;
+
     for (size_t j = 0; j < num_itr; j++)
     {
-        for (size_t i = start; i < num_floats; i += step)
+        for (size_t i = vec_start; i < num_vecs; i += vec_step)
         {
-            out[i] = in[i];
+            float4 val = ((float4 *)in_vec)[i]; // vectorized copy, 4 floats at a time
+            res += val.x;
+            res += val.y;
+            res += val.z;
+            res += val.w;
         }
     }
-    //  for (long long i = 0; i < num_itr; ++i)
+    out[threadIdx.x] = res;
+
+    // size_t start = threadIdx.x + blockDim.x * blockIdx.x;
+    // size_t step = gridDim.x * blockDim.x;
+    // for (size_t j = 0; j < num_itr; j++)
     // {
-    //     asm volatile("nanosleep.u32 1000;");
+    //     for (size_t i = start; i < num_floats; i += step)
+    //     {
+    //         out[i] = in[i];
+    //     }
     // }
+
+}
+
+
+__global__ void l2_kernel(float *in, float *out, long long num_floats, long long num_itr)
+{
+    float val;
+
+    for (long long i = 0; i < num_itr; i++)
+    {
+        for (size_t j = threadIdx.x; j < num_floats; j += blockDim.x)
+        {
+            val = in[j] * in[j];
+
+            for (int offset = 16; offset > 0; offset /= 2)
+            {
+                val += __shfl_down_sync(0xffffffff, val, offset);
+            }
+        }
+
+        if (threadIdx.x % 32 == 0)
+        {
+            out[blockIdx.x] += val;
+        }
+    }
 }
 
 
@@ -403,13 +449,19 @@ extern "C" void run_compute_kernel(const char* kernel_name, ComputeKernelData* c
     }
 }
 
-extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
+extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs, bool set_percentage)
 {
-    printf("BEFORE RUNNING\n");
-
-    //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
+    if (set_percentage)
+        CUDACHECK(cudaFuncSetAttribute(interf_copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
     interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
-    CUDACHECK(cudaDeviceSynchronize()); // seperate process
+    //printf("AFTER RUNNING\n");
+}
+
+
+extern "C" void run_l2_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, long long num_floats, long long num_itrs)
+{
+    //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
+    l2_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
     //printf("AFTER RUNNING\n");
 }
 

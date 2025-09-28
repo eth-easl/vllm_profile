@@ -1,6 +1,7 @@
 
 # script to run interference kernel alone, used for profiling
 
+import time
 import torch.multiprocessing as mp
 import argparse
 import json
@@ -33,10 +34,14 @@ def run_inter(inter_config_dict, args, data, idx):
     inter_kernel.run(**run_args)
     torch.cuda.synchronize()
 
-    print(f"Start kernel, run_args is {run_args}")
-    for _ in range(1):
-        inter_kernel.run(**run_args)
-    torch.cuda.synchronize()
+
+    # print(f"Start kernel, run_args is {run_args}")
+    # for _ in range(10):
+    #     start = time.time()
+    #     inter_kernel.run(**run_args)
+    #     torch.cuda.synchronize()
+    #     print(f"total time is {(time.time()-start)*1000} ms")
+    # torch.cuda.synchronize()
     print(f"Exiting ....")
 
 if __name__ == "__main__":

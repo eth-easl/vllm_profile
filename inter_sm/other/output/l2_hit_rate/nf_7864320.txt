@@ -1,0 +1,59 @@
+INFO 07-12 12:15:18 [__init__.py:248] Automatically detected platform cuda.
+At copy kernel, with idx 0
+Before calling init copy
+At copy kernel, with idx 1
+Before calling init copy
+Running CopyKernel 1 alone for 10 runs
+Run 1: 71.34 ms
+Run 2: 71.23 ms
+Run 3: 71.24 ms
+Run 4: 71.23 ms
+Run 5: 71.19 ms
+Run 6: 71.18 ms
+Run 7: 71.16 ms
+Run 8: 71.20 ms
+Run 9: 71.20 ms
+Run 10: 71.23 ms
+P90 latency for CopyKernel 1 alone: 71.25 ms
+--------------------------------------------------
+Running CopyKernel 2 alone for 10 runs
+Run 1: 67.16 ms
+Run 2: 67.10 ms
+Run 3: 67.12 ms
+Run 4: 67.10 ms
+Run 5: 67.12 ms
+Run 6: 67.10 ms
+Run 7: 67.11 ms
+Run 8: 67.09 ms
+Run 9: 67.12 ms
+Run 10: 67.11 ms
+P90 latency for CopyKernel 2 alone: 67.13 ms
+--------------------------------------------------
+Running CopyKernel 1 and CopyKernel 2 colocated for 10 runs
+Run 1: CopyKernel 1 took 80.49 ms, CopyKernel 2 took 76.95 ms
+Run 2: CopyKernel 1 took 80.50 ms, CopyKernel 2 took 76.98 ms
+Run 3: CopyKernel 1 took 80.44 ms, CopyKernel 2 took 76.82 ms
+Run 4: CopyKernel 1 took 80.44 ms, CopyKernel 2 took 76.90 ms
+Run 5: CopyKernel 1 took 80.38 ms, CopyKernel 2 took 77.06 ms
+Run 6: CopyKernel 1 took 80.43 ms, CopyKernel 2 took 77.19 ms
+Run 7: CopyKernel 1 took 80.48 ms, CopyKernel 2 took 77.15 ms
+Run 8: CopyKernel 1 took 80.49 ms, CopyKernel 2 took 77.12 ms
+Run 9: CopyKernel 1 took 80.45 ms, CopyKernel 2 took 77.19 ms
+Run 10: CopyKernel 1 took 80.46 ms, CopyKernel 2 took 77.18 ms
+P90 latency for CopyKernel 1 colocated: 80.49 ms
+P90 latency for CopyKernel 2 colocated: 77.19 ms
+--------------------------------------------------
+Obtaining SM resources from device...
+Total number of SMs: 132
+Resources split.
+0: 64 SMs
+1: 68 SMs
+Generating descriptors
+Creating green contexts...
+Green context A created.
+Green context B created.
+Set 0 ok.
+Creating and associating streams to the green context
+Streams successfully created and associated
+Set 0 main context ok.
+Set 1 main context ok.
