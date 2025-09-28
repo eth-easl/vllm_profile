@@ -49,12 +49,15 @@ if __name__=="__main__":
     parser.add_argument("--warmup_steps", type=int, default=3, help="Number of warmup steps to ignore in the token time extraction")
     parser.add_argument("--tb_scheduler", action="store_true", help="TB scheduler interference")
     parser.add_argument("--ipc", action="store_true", help="IPC interference")
+    parser.add_argument("--shared_mem", action="store_true", help="Shared memory interference")
     args = parser.parse_args()
     
     if args.tb_scheduler:
         configs = ["iso", "col"]
     elif args.ipc:
         configs = ["iso", "fma_fp32_ilp1", "fma_fp32_ilp2", "fma_fp32_ilp3", "fma_fp32_ilp4"]
+    elif args.shared_mem:
+        configs = ["stride_0", "stride_1", "stride_2", "stride_4", "stride_8"]
     else:
         raise ValueError("Please specify either --tb_scheduler or --ipc")
 

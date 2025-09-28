@@ -161,17 +161,6 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
         }
     }
     out[threadIdx.x] = res;
-
-    // size_t start = threadIdx.x + blockDim.x * blockIdx.x;
-    // size_t step = gridDim.x * blockDim.x;
-    // for (size_t j = 0; j < num_itr; j++)
-    // {
-    //     for (size_t i = start; i < num_floats; i += step)
-    //     {
-    //         out[i] = in[i];
-    //     }
-    // }
-
 }
 
 
@@ -196,6 +185,26 @@ __global__ void l2_kernel(float *in, float *out, long long num_floats, long long
             out[blockIdx.x] += val;
         }
     }
+}
+
+
+__global__ void shared_mem_copy_kernel(float *in, float *out, int stride, long long num_itr)
+{
+    // we copy within shared memory, and use the stride to create bank-based conflicts
+    // need to use dynamic shared memory, as compiler optimizes static shared memory away
+    extern __shared__ float s_in[];
+    
+    int read_idx = ((threadIdx.x % 32) * stride) % 512; // create stride-based bank conflict
+    int write_idx = (read_idx + 1) % 512; // write to a different bank
+
+    s_in[read_idx] = in[read_idx];
+
+    for (long long i = 0; i < num_itr; i++)
+    {
+        s_in[write_idx] = s_in[read_idx];
+    }
+
+    out[write_idx] = s_in[read_idx];
 }
 
 
@@ -462,7 +471,12 @@ extern "C" void run_l2_kernel(CopyKernelData* ckd, int num_tb, int num_threads_p
 {
     //CUDACHECK(cudaFuncSetAttribute(copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 75));
     l2_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
-    //printf("AFTER RUNNING\n");
+}
+
+extern "C" void run_shared_mem_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads_per_tb, int dynamic_shared_mem, int stride, long long num_itrs)
+{
+    CUDACHECK(cudaFuncSetAttribute(shared_mem_copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
+    shared_mem_copy_kernel<<<num_tb, num_threads_per_tb, dynamic_shared_mem, ckd->stream>>>(ckd->d_in, ckd->d_out, stride, num_itrs);
 }
 
 

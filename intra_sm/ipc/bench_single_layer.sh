@@ -75,7 +75,7 @@ for BATCH_SIZE in 1 8; do
             done
 
             # process output and gather all latencies into single file
-            python3 extract_lats.py --input_folder $OUTPUT_FOLDER
+            python3 ../extract_lats.py --input_folder $OUTPUT_FOLDER
         done
     done
 done

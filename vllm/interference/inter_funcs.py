@@ -1,11 +1,11 @@
 import ctypes
-import torch
 
 # Define the struct in ctypes
 class SleepKernelData(ctypes.Structure):
     _fields_ = [
         ("stream", ctypes.c_void_p),
     ]
+
 class ComputeKernelData(ctypes.Structure):
     _fields_ = [
         ("d_a", ctypes.c_void_p),
@@ -110,8 +110,6 @@ class ComputeKernel:
         ]
         self.lib.free_compute_memory.restype = None
 
-        print(f"Before calling init compute")
-
         # initialize input data and move it to device
         self.compute_kernel_data = self.lib.init_compute_memory(num_floats, global_data.global_context_info, idx)
 
@@ -128,7 +126,7 @@ class CopyKernel:
         print(f"At copy kernel, with idx {idx}")
         self.lib = ctypes.CDLL(shared_lib)
 
-        # set method header from init compute memory function
+        # set method header from init copy memory function
         self.lib.init_copy_memory.argtypes = [
             ctypes.c_int,
             ctypes.POINTER(GlobalContextInfo),
@@ -136,7 +134,7 @@ class CopyKernel:
         ]
         self.lib.init_copy_memory.restype = ctypes.POINTER(CopyKernelData)
 
-        # set method header of the compute kernel function
+        # set method header of the copy kernel function
         self.lib.run_copy_kernel.argtypes = [
             ctypes.POINTER(CopyKernelData),
             ctypes.c_int,
@@ -146,13 +144,11 @@ class CopyKernel:
         ]
         self.lib.run_copy_kernel.restype = None
 
-        # set method of the free compute memory functions
+        # set method of the free copy memory functions
         self.lib.free_copy_memory.argtypes = [
             ctypes.POINTER(CopyKernelData)
         ]
         self.lib.free_copy_memory.restype = None
-
-        print(f"Before calling init copy")
 
         # initialize input data and move it to device
         self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
@@ -168,7 +164,7 @@ class L2Kernel:
     def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
         self.lib = ctypes.CDLL(shared_lib)
 
-        # set method header from init compute memory function
+        # set method header from init copy memory function
         self.lib.init_copy_memory.argtypes = [
             ctypes.c_int,
             ctypes.POINTER(GlobalContextInfo),
@@ -176,7 +172,7 @@ class L2Kernel:
         ]
         self.lib.init_copy_memory.restype = ctypes.POINTER(CopyKernelData)
 
-        # set method header of the compute kernel function
+        # set method header of the copy kernel function
         self.lib.run_l2_kernel.argtypes = [
             ctypes.POINTER(CopyKernelData),
             ctypes.c_int,
@@ -186,7 +182,7 @@ class L2Kernel:
         ]
         self.lib.run_l2_kernel.restype = None
 
-        # set method of the free compute memory functions
+        # set method of the free copy memory functions
         self.lib.free_copy_memory.argtypes = [
             ctypes.POINTER(CopyKernelData)
         ]
@@ -202,10 +198,48 @@ class L2Kernel:
             self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs
         )
 
+class SharedMemCopyKernel:
+    def __init__(self, num_floats: int, shared_lib: str, global_data: GlobalData, idx: int):
+        self.lib = ctypes.CDLL(shared_lib)
+
+        # set method header from init copy memory function
+        self.lib.init_copy_memory.argtypes = [
+            ctypes.c_int,
+            ctypes.POINTER(GlobalContextInfo),
+            ctypes.c_int
+        ]
+        self.lib.init_copy_memory.restype = ctypes.POINTER(CopyKernelData)
+
+        # set method header of the copy kernel function
+        self.lib.run_shared_mem_copy_kernel.argtypes = [
+            ctypes.POINTER(CopyKernelData),
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_longlong
+        ]
+        self.lib.run_shared_mem_copy_kernel.restype = None
+
+        # set method of the free copy memory functions
+        self.lib.free_copy_memory.argtypes = [
+            ctypes.POINTER(CopyKernelData)
+        ]
+        self.lib.free_copy_memory.restype = None
+
+        # initialize input data and move it to device
+        self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
+
+    def run(
+        self, num_tb: int, num_threads_per_block: int, dynamic_shared_mem: int, stride: int, num_itrs: int
+    ) -> None:
+        self.lib.run_shared_mem_copy_kernel(
+            self.copy_kernel_data, num_tb, num_threads_per_block, dynamic_shared_mem, stride, num_itrs
+        )
 
 kernel_name_dict = {
     "ComputeKernel": ComputeKernel,
     "CopyKernel": CopyKernel,
     "SleepKernel": SleepKernel,
-    "L2Kernel": L2Kernel
+    "L2Kernel": L2Kernel,
+    "SharedMemCopyKernel": SharedMemCopyKernel
 }
