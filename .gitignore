@@ -181,6 +181,7 @@ cython_debug/
 
 # Results
 *.csv
+*.png
 
 # Python pickle files
 *.pkl
@@ -206,3 +207,9 @@ shellcheck*/
 
 # Ingore moe/marlin_moe gen code
 csrc/moe/marlin_moe_wna16/kernel_*
+
+# profiling
+*.txt
+*.ncu-rep
+*.nsys-rep
+*.sqlite

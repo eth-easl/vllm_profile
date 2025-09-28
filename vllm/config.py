@@ -397,6 +397,15 @@ class ModelConfig:
     available.\n
     - "vllm" will use the vLLM model implementation.\n
     - "transformers" will use the Transformers model implementation."""
+    profile_prefill: bool = False
+    """ Used for prefill-only profiling """
+    profile_decode: bool = False
+    """ Used for decode-only profiling """
+    profile_full: bool = False
+    """ Used for full profiling (prefill + decode) """
+    profile_step_start: int = 0
+    """ Step to start profiling from. If no warmup, set to 0. If you want to profile after warmup, set to warmup*num_tokens """
+
 
     def compute_hash(self) -> str:
         """
@@ -2274,7 +2283,7 @@ class SpeculativeConfig:
     `TypicalAcceptanceSampler`."""
 
     speculative_token_tree: Optional[str] = None
-    """Specifies the tree structure for speculative token generation. 
+    """Specifies the tree structure for speculative token generation.
     """
     # required configuration params passed from engine
     target_model_config: ModelConfig = field(default=None,
@@ -3879,6 +3888,45 @@ class CompilationConfig(BaseModel):
                 "vllm.unified_attention_with_output",
             ]
 
+@config
+@dataclass
+class InterferenceConfig:
+    """
+    Class to pass info about interference
+    """
+    interference_class: Any = None
+    """
+    Which interference kernel to use
+    """
+    init_args: dict = None
+    """
+    Init args
+    """
+    run_args: dict = None
+    """
+    Run args
+    """
+    inter_prefill: bool = False
+    """
+    Interference during prefill
+    """
+    inter_decode: bool = False
+    """
+    Interference during decode
+    """
+    num_requests: int = 0
+    """
+    Number of LLM requests
+    """
+    intra_sm: bool = False
+    """
+    Intra-sm interference
+    """
+    inter_sm: bool = False
+    """
+    Inter-sm interference
+    """
+
 
 @dataclass
 class VllmConfig:
@@ -3907,6 +3955,7 @@ class VllmConfig:
     kv_transfer_config: KVTransferConfig = field(default=None,
                                                  init=True)  # type: ignore
     kv_events_config: Optional[KVEventsConfig] = None
+    inter_config: Optional[InterferenceConfig] = None
     # some opaque config, only used to provide additional information
     # for the hash computation, mainly used for testing, debugging or out of
     # tree config registration.

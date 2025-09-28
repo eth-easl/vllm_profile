@@ -424,6 +424,11 @@ class EngineCoreProc(EngineCore):
             if logger.isEnabledFor(DEBUG) and self.input_queue.empty():
                 logger.debug("EngineCore waiting for work.")
                 waited = True
+
+            # Added to enforce a fixed batch size per step
+            while self.input_queue.qsize() < self.vllm_config.scheduler_config.max_num_seqs:
+                continue
+
             req = self.input_queue.get()
             self._handle_client_request(*req)
 
