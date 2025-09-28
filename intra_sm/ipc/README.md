@@ -1,6 +1,6 @@
 # IPC Interference
 
-This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference at the warp scheduler level (IPC interference). The relevant section of the paper is **4.4.2**.
+This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference at the warp scheduler level (IPC interference). The relevant section of the paper is **4.4.2**. We use a `ComputeKernel` to put pressure on the warp scheduler. By controlling the Instuction Level Parallelism (ILP) degree of the compute kernel we can control the amount of interference exercised. 
 
 For all scripts below, ensure that in your `compute_config.json`
 - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on
