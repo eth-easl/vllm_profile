@@ -2,7 +2,9 @@
 
 This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference at the warp scheduler level (IPC interference). The relevant section of the paper is **4.4.2**.
 
-For all scripts, ensure that the number of thread blocks and the number of threads per block in `compute_config.json` are set according to the GPU you are running on. To profile the decode phase of a model, the `NUM_TOKENS` variable must be `>= 2`.
+For all scripts below, ensure that in your `compute_config.json`
+- `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on
+- `intra_sm = True` and `use_gcontexts = False` since we are running some intra-SM experiments and do NOT want to use CUDA Green Contexts for partitioning the SMs
 
 ## Measuring TBT latency of the full model in the decode phase
 ```bash
@@ -24,7 +26,7 @@ The `bench_single_layer.sh` script measures the latency of a single hidden layer
 ```bash
 sh ncu_profile_single_layer.sh
 ```
-script runs the NCU profiler on the decode phase and collects the `sm__inst_issued.avg.per_cycle_active` (IPC) metric for each kernel in the hidden layer.
+The script runs the NCU profiler on the decode phase and collects the `sm__inst_issued.avg.per_cycle_active` (IPC) metric for each kernel in the hidden layer.
 
 ## Plotting the kernel slowdown
 The `generate_plots.sh` script generates slowdown plots for each kernel in a single hidden layer, across different batch sizes and input prompt lengths.

@@ -76,10 +76,10 @@ for BATCH_SIZE in 1 4 8; do
         done
 
         # plot result
-        python3 ../process_full_decode_results.py \
-            --input_dir "$OUTPUT_FOLDER" \
-            --offset "$NUM_TOKENS" \
-            --warmup_steps "$NUM_WARMUPS" \
-            --ipc
+        # python3 ../process_full_decode_results.py \
+        #     --input_dir "$OUTPUT_FOLDER" \
+        #     --offset "$NUM_TOKENS" \
+        #     --warmup_steps "$NUM_WARMUPS" \
+        #     --ipc
     done
 done
