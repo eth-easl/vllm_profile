@@ -2,7 +2,7 @@
 
 # Model to benchmark, update the model config file path accordingly
 MODEL=llama
-MODEL_CONFIG_FILE=~/vllm_profile/.cache/huggingface/hub/models--meta-llama--Llama-3.1-8B/snapshots/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/config.json
+MODEL_CONFIG_FILE=~/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
 
 # configure number of hidden layers to profile by changing the model's config.json file
 NUM_HIDDEN_LAYERS=32
