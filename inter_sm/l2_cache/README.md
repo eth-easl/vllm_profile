@@ -1,34 +1,28 @@
-# Measuring/Plotting TPOT latency with full model
+# L2 Cache Inteference
 
-1. Compile for GPU architecture you're running on if not already done
+This subfolder contains supporting code and scripts for measuring the sensitivity of L2 cache polution. The relevant section of the paper is **4.3**. We launch two instances of the `CopyKernel` on disjoint sets of Streaming Multiprocessors (using CUDA green contexts). The `CopyKernel` iterates over an array of input elements, accumulates 4 consecutive floats and stores the result into a different output array. For this experiment we're maximizing for shared memory by setting `set_percentage=True` in the config.
 
-2. Gather necessary NCU metrics from the interference (copy) kernel
+For all scripts below, ensure that in your `l2_config.json`
+- `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on
+- `inter_sm = True` and `use_gcontexts = True` since we are running an inter-SM experiment and want to use CUDA Green Contexts for partitioning the SMs
+
+## Collecting the NCU profile of the CopyKernel when running in isolation
 ```bash
-bash inter_sm/l2_cache/ncu_profile_l2_interf_kernel.sh 
+sh ncu_profile_interference.sh
 ```
 
-3. Measure the TPOT latency for the full model
+This will collect the L2 hit rate and L2 throughput when the CopyKernel is running on a restricted number of SMs. Make sure to adjust the loop range for `NUM_FLOATS` based on the L2 cache size of the GPU that you are running on.
+
+## Measuring the L2 cache polution during colocation
 ```bash
-bash inter_sm/l2_cache/nsys_benchmark_l2_full_model.sh 
+sh bench_l2_interference.sh
 ```
 
-# Measuring/Plotting slowdown per kernel
+This will launch two instances of the `CopyKernel` and colocate them on disjoint sets of SMs. Ensure again that you adjust the loop range for `NUM_FLOATS` based on the L2 cache size of the GPU that you are running on.
 
-1. Compile for GPU architecture you're running on if not already done
-
-2. Benchmark the latency of the model with a single hidden layer while colocated next to the copy kernel that subsequently increases the amount of data copied
-
+## Plotting the slowdown
 ```bash
-bash inter_sm/l2_cache/nsys_benchmark_l2_single_layer.sh 
+python3 plot_l2.py --input_folder <path to results>
 ```
 
-3. Collect the NCU metrics of each kernel of the model with a single layer if not already done
-
-```bash
-bash inter_sm/ncu_prof_model_single_layer.sh
-```
-
-4. Generate the plots and adjust the batch size, prompt size
-```bash
-bash inter_sm/l2_cache/generate_l2_kernel_trace_plots.sh
-```
+In order to plot the results, ensure that you have collecte both the NCU profiles and inferference benchmark results and that both are written to the same folder.
