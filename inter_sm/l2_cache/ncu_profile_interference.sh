@@ -20,8 +20,8 @@ for NUM_FLOATS in $(seq 524288 524288 8388608); do
         python3 colocate_benchmarks.py \
             --config_a ${CONFIG} \
             --config_b ${CONFIG} \
-            --THREAD_BLOCKS_A ${THREAD_BLOCKS_A} \
-            --THREAD_BLOCKS_B ${THREAD_BLOCKS_B} \
+            --tb_a ${THREAD_BLOCKS_A} \
+            --tb_b ${THREAD_BLOCKS_B} \
             --num_floats_a ${NUM_FLOATS} \
             --num_floats_b ${NUM_FLOATS} \
             --num_runs 1 \
