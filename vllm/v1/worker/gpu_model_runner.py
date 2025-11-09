@@ -1136,7 +1136,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             # Return empty ModelRunnerOutput if there's no work to do.
             if (self.profile_decode or self.profile_full):
                 print(f"================= Stop profiling decode/full")
-                self.data.sync_stream(1)
+                torch.cuda.synchronize()
                 torch.cuda.cudart().cudaProfilerStop()
             self.times_called += 1
             if self.inter_config and self.inter_config.inter_sm:
