@@ -5,7 +5,7 @@ This subfolder contains supporting code and scripts for measuring the sensitivit
 **Note:** The experiment presented in the paper is a different one and uses matix multiplication rather than LLM token generation.
 
 ## Prerequisites
-1. Don't forget to compile the interference kernels into the `libinterference_kernels.so` library.
+1. Don't forget to compile the interference kernels for your GPU architecture into the `libinterference_kernels.so` library.
 2. In your `compute_config.json` file, ensure that
     - `shared_lib` points to your `libinterference_kernels.so` library.
     - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on.
