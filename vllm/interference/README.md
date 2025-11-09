@@ -16,7 +16,7 @@ The shared library needs to be loaded at runtime. The current way of doing this 
 {
     "kernel_name": "ComputeKernel",
     "init_args": {
-        "shared_lib": "/scratch/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+        "shared_lib": "/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
         "num_floats": 128
     },
     "run_args": {
