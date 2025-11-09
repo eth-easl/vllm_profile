@@ -2,7 +2,7 @@
 
 # Model to benchmark, update the model config file path accordingly
 MODEL=gemma-1b
-MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
+MODEL_CONFIG_FILE=~/vllm_profile/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
 # configure number of hidden layers to profile by changing the model's config.json file
 NUM_HIDDEN_LAYERS=1
@@ -14,8 +14,8 @@ PROFILE_TYPE=decode
 NUM_TOKENS=2
 NUM_WARMUPS=2
 
-for BATCH_SIZE in 1 8; do
-    for PROMPT_SIZE in 100 1000; do
+for BATCH_SIZE in 1; do
+    for PROMPT_SIZE in 1000; do
 
         # set up output folder
         OUTPUT_FOLDER=output/"$MODEL"/bs_"$BATCH_SIZE"_ps_"$PROMPT_SIZE"/single_layer
