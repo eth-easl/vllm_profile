@@ -1,7 +1,7 @@
 {
   "kernel_name": "ComputeKernel",
   "init_args": {
-    "shared_lib": "~/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+    "shared_lib": "/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
     "num_floats": 128,
     "use_gcontexts": false
   },

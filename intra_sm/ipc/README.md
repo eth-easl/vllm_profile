@@ -2,13 +2,16 @@
 
 This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference at the warp scheduler level (IPC interference). The relevant section of the paper is **4.4.2**. We use a `ComputeKernel` to put pressure on the warp scheduler. By controlling the Instuction Level Parallelism (ILP) degree of the compute kernel we can control the amount of interference exercised. 
 
-For all scripts below, ensure that in your `compute_config.json`
-- `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on
-- `intra_sm = True` and `use_gcontexts = False` since we are running some intra-SM experiments and do NOT want to use CUDA Green Contexts for partitioning the SMs
+## Prerequisites
+1. Don't forget to compile the interference kernels into the `libinterference_kernels.so` library.
+2. In your `compute_config.json` file, ensure that
+    - `shared_lib` points to your `libinterference_kernels.so` library.
+    - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on.
+    - `intra_sm = True` and `use_gcontexts = False` since we are running some intra-SM experiments and do NOT want to use CUDA Green
 
 ## Measuring TBT latency of the full model in the decode phase
 ```bash
-sh bench_full_decode.sh
+bash bench_full_decode.sh
 ```
 
 The `bench_full_decode.sh` script measures the Time Between Tokens (TBT) latency of an LLM. In addition, it generates an `nsys` trace so you can verify that token generation and the interference kernel overlap. You may adjust the values of the different variables as needed. Pay attention to:
@@ -17,14 +20,14 @@ The `bench_full_decode.sh` script measures the Time Between Tokens (TBT) latency
 
 ## Measuring the latency of a single hidden layer in the decode phase
 ```bash
-sh bench_single_layer.sh
+bash bench_single_layer.sh
 ```
 
 The `bench_single_layer.sh` script measures the latency of a single hidden layer in the decode phase (`NUM_HIDDEN_LAYERS=1`). This helper script makes it easier to analyze the effect of interference on a single hidden layer (see Figure 5 of the paper).
 
 ## Collecting the IPC metric for each kernel in the hidden layer
 ```bash
-sh ncu_profile_single_layer.sh
+bash ncu_profile_single_layer.sh
 ```
 The script runs the NCU profiler on the decode phase and collects the `sm__inst_issued.avg.per_cycle_active` (IPC) metric for each kernel in the hidden layer.
 

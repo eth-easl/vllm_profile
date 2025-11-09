@@ -4,19 +4,20 @@
 MODEL=gemma-1b
 MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--google--gemma-3-1b-it/snapshots/dcc83ea841ab6100d6b47a070329e1ba4cf78752/config.json
 
+# make sure that we only profile a single hidden layer, set num_hidden_layers to 1
+NUM_HIDDEN_LAYERS=1
+jq --argjson name $NUM_HIDDEN_LAYERS '.num_hidden_layers = $name' $MODEL_CONFIG_FILE > tmp.json
+mv tmp.json $MODEL_CONFIG_FILE
+
+# Profile configuration
 INTERFERENCE_CONFIG=compute_config.json
 PROFILE_TYPE=decode
 NUM_TOKENS=2
 NUM_WARMUPS=5
 NUM_ITRS=10
 
-# make sure that we only profile a single hidden layer, set num_hidden_layers to 1
-NUM_HIDDEN_LAYERS=1
-jq --argjson name $NUM_HIDDEN_LAYERS '.num_hidden_layers = $name' $MODEL_CONFIG_FILE > tmp.json
-mv tmp.json $MODEL_CONFIG_FILE
-
-for BATCH_SIZE in 1 8; do
-    for PROMPT_SIZE in 100 1000; do
+for BATCH_SIZE in 8; do
+    for PROMPT_SIZE in 1000; do
 
         # increase IPC by choosing interference kernel with increasing ILP degree
         # iso means that we are running vllm in isolation without any interference
