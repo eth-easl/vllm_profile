@@ -12,7 +12,6 @@
     "num_itrs": 100,
     "set_percentage": false
   },
-  "num_requests": 3,
   "inter_sm": true,
   "intra_sm": false
 }

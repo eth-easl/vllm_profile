@@ -13,7 +13,7 @@ mv tmp.json $MODEL_CONFIG_FILE
 INTERFERENCE_CONFIG="mem_bw_config.json"
 PROFILE_TYPE=decode
 NUM_TOKENS=10
-NUM_REQUESTS=5
+NUM_WARMUP=5
 
 
 for BATCH_SIZE in 8; do
@@ -36,19 +36,19 @@ for BATCH_SIZE in 8; do
                 --cuda-graph-trace node \
                 --force-overwrite true \
                 -o "$OUTPUT_FILE".nsys-rep \
-            python3 inter_sm/gcontext_test.py \
+            python3 ../../main.py \
                 --model $MODEL \
+                --num_warmup $NUM_WARMUP \
                 --profile $PROFILE_TYPE \
                 --prompt_size $PROMPT_SIZE \
                 --num_tokens $NUM_TOKENS \
                 --batch_size $BATCH_SIZE \
-                --num_requests $NUM_REQUESTS \
                 --interference_config_json $INTERFERENCE_CONFIG \
                 --inter_tb $TB \
                 --inter_decode > "$OUTPUT_FILE".txt
         done
 
-        python plot_mem_tpot_latency.py --output_dir $OUTPUT_FOLDER --fig_path "$OUTPUT_FOLDER"/tpot.png --num_tokens $NUM_TOKENS
+        # python plot_mem_tpot_latency.py --output_dir $OUTPUT_FOLDER --fig_path "$OUTPUT_FOLDER"/tpot.png --num_tokens $NUM_TOKENS
     done
 
 done

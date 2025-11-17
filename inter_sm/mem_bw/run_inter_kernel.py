@@ -10,7 +10,6 @@ import copy
 import numpy as np
 
 import torch
-import threading
 from vllm.interference.inter_funcs import kernel_name_dict, GlobalData
 
 

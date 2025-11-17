@@ -5,8 +5,9 @@ load_dotenv()
 
 import argparse
 import torch
-import time
 import numpy as np
+import torch.multiprocessing as mp
+import json
 
 
 from vllm import LLM
@@ -61,7 +62,7 @@ def run_inference(args):
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
 
-    profile_external_loop = args.v0 and (args.profile in ["full", "prefill"])
+    profile_external_loop = args.profile in ["full", "prefill"]
     print(f"profile_external_loop is {profile_external_loop}")
 
     torch.cuda.synchronize()
@@ -104,7 +105,26 @@ if __name__ == "__main__":
     parser.add_argument("--inter_decode", default=False, action='store_true', help="Launch interference kernel during decode")
     parser.add_argument("--interference_config_json", default=None, type=str, help="Interference Config file")
 
+    # kernenl launch args
+    parser.add_argument("--num_tb", type=int, default=None, help="Number of threadblocks to launch for interference kernel")
+    parser.add_argument("--num_threads_per_tb", type=int, default=None, help="Number of threads per block for interference kernel")
+
     args = parser.parse_args()
 
     check_args(args)
+    mp.set_start_method('spawn')
+
+    # overrirde interference kernel launch config
+    if args.interference_config_json is not None:
+        with open(args.interference_config_json, 'r') as f:
+            inter_config = json.load(f)
+
+        if args.num_tb is not None:
+            inter_config["run_args"]["num_tb"] = args.num_tb
+        if args.num_threads_per_tb is not None:
+            inter_config["run_args"]["num_threads_per_tb"] = args.num_threads_per_tb
+        
+        with open(args.interference_config_json, 'w') as f:
+            json.dump(inter_config, f, indent=2)
+
     run_inference(args)
