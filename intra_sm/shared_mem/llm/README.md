@@ -1,4 +1,4 @@
-# Shared Memory Interference
+# LLM Shared Memory Interference
 
 This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference in shared memory. The relevant section of the paper is **4.4.1**. We use the `SharedMemCopyKernel` in order to create interference in shared memory. By controlling the memory access stride, we can control the resulting number of bank conflicts in shared memory and can thereby increase the pressure on the Shared Memory Pipeline Utilization.
 

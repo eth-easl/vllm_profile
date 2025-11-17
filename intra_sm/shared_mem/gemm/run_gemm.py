@@ -71,7 +71,7 @@ def main(m: int, n: int, k: int, shared_lib: str, num_floats: int, stride: int, 
         shared_mem_kernel.run(
             num_tb=num_tb,
             num_threads_per_block=num_threads_per_tb,
-            dynamic_shared_mem=num_floats * 2, # each float has src and dst
+            dynamic_shared_mem=num_floats * 2 * 4, # each float has src and dst
             stride=stride,
             num_itrs=1000000 # number of iterations inside the kernel, update to ensure interference runs throughout entire GEMMs
         )
@@ -91,12 +91,12 @@ if __name__ == "__main__":
     parser.add_argument("--m", type=int, default=1024, help="Dimension of the m x n x k GEMM operation")
     parser.add_argument("--n", type=int, default=1024, help="Dimension of the m x n x k GEMM operation")
     parser.add_argument("--k", type=int, default=1024, help="Dimension of the m x n x k GEMM operation")
-    parser.add_argument("--shared_lib", type=str, default="/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so", help="Path to the shared library for interference kernels")
+    parser.add_argument("--shared_lib", type=str, required=True, help="Path to the shared library for interference kernels")
     parser.add_argument("--num_floats", type=int, default=1024, help="Number of floats to copy within shared memory")
     parser.add_argument("--stride", type=int, default=1, help="Stride for shared memory copy kernel")
     parser.add_argument("--num_tb", type=int, default=132, help="Number of thread blocks for the shared memory kernel")
     parser.add_argument("--num_threads_per_tb", type=int, default=1024, help="Number of threads per block for the shared memory kernel")
-    parser.add_argument("--num_runs", type=int, default=10, help="Number of runs for latency measurement")
+    parser.add_argument("--num_runs", type=int, default=100, help="Number of runs for latency measurement")
     parser.add_argument("--run_alone", action="store_true", help="Whether to run GEMM alone without interference")
     args = parser.parse_args()
 
