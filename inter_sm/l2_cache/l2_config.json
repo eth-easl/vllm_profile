@@ -1,5 +1,5 @@
 {
-  "kernel_name": "CopyKernel",
+  "kernel_name": "L2Kernel",
   "init_args": {
     "shared_lib": "/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
     "use_gcontexts": true,
