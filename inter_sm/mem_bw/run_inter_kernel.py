@@ -10,13 +10,10 @@ import copy
 import numpy as np
 
 import torch
-import threading
 from vllm.interference.inter_funcs import kernel_name_dict, GlobalData
 
 
 def run_inter(inter_config_dict, args, data, idx):
-    print(f"Start interference kernel, idx {idx}")
-
     init_args=inter_config_dict["init_args"]
     run_args=inter_config_dict["run_args"]
 
@@ -28,20 +25,11 @@ def run_inter(inter_config_dict, args, data, idx):
     run_args["num_tb"] = args.inter_tb
     run_args["num_floats"] = args.inter_num_floats
 
-
     interference_class=kernel_name_dict[inter_config_dict["kernel_name"]]
     inter_kernel = interference_class(**init_args)
     inter_kernel.run(**run_args)
     torch.cuda.synchronize()
 
-
-    # print(f"Start kernel, run_args is {run_args}")
-    # for _ in range(10):
-    #     start = time.time()
-    #     inter_kernel.run(**run_args)
-    #     torch.cuda.synchronize()
-    #     print(f"total time is {(time.time()-start)*1000} ms")
-    # torch.cuda.synchronize()
     print(f"Exiting ....")
 
 if __name__ == "__main__":
