@@ -2,7 +2,7 @@
 
 INTER_FILE=mem_bw_config.json
 
-OUTPUT_FOLDER="results/inter_ncu_profiles_l2_poll"
+OUTPUT_FOLDER="results/inter_ncu_profiles_mem_bw"
 mkdir -p $OUTPUT_FOLDER
 
 # adjust the number of thread blocks based on GPU that you are running on
@@ -15,7 +15,7 @@ for TB in 34 68 102 136; do
         python3 run_inter_kernel.py \
         --interference_config_json $INTER_FILE \
         --inter_tb $TB \
-        --inter_num_floats 4194304 # TODO check if this is enough
+        --inter_num_floats 1073741824
 
     ncu --import "$NCU_FILE".ncu-rep --csv > "$NCU_FILE".csv
 done
