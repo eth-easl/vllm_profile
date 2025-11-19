@@ -2,7 +2,7 @@
 
 # Model to benchmark, update the model config file path accordingly
 MODEL=llama
-MODEL_CONFIG_FILE=~/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
+MODEL_CONFIG_FILE=/home/elpaul/vllm_profile/.cache/huggingface/hub/models--meta-llama--Meta-Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659/config.json
 
 # configure number of hidden layers to profile by changing the model's config.json file
 NUM_HIDDEN_LAYERS=32
@@ -44,7 +44,8 @@ for BATCH_SIZE in 8; do
                 --num_tokens $NUM_TOKENS \
                 --batch_size $BATCH_SIZE \
                 --interference_config_json $INTERFERENCE_CONFIG \
-                --inter_tb $TB \
+                --num_tb $TB \
+                --num_threads_per_block 1024 \
                 --inter_decode > "$OUTPUT_FILE".txt
         done
 
