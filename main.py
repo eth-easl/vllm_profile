@@ -107,7 +107,7 @@ if __name__ == "__main__":
 
     # kernenl launch args
     parser.add_argument("--num_tb", type=int, default=None, help="Number of threadblocks to launch for interference kernel")
-    parser.add_argument("--num_threads_per_tb", type=int, default=None, help="Number of threads per block for interference kernel")
+    parser.add_argument("--num_threads_per_block", type=int, default=None, help="Number of threads per block for interference kernel")
 
     args = parser.parse_args()
 
@@ -119,10 +119,11 @@ if __name__ == "__main__":
         with open(args.interference_config_json, 'r') as f:
             inter_config = json.load(f)
 
+        inter_config["num_requests"] = args.num_warmup + 1  # warmup + 1 actual run
         if args.num_tb is not None:
             inter_config["run_args"]["num_tb"] = args.num_tb
-        if args.num_threads_per_tb is not None:
-            inter_config["run_args"]["num_threads_per_tb"] = args.num_threads_per_tb
+        if args.num_threads_per_block is not None:
+            inter_config["run_args"]["num_threads_per_block"] = args.num_threads_per_block
         
         with open(args.interference_config_json, 'w') as f:
             json.dump(inter_config, f, indent=2)
