@@ -1,17 +1,24 @@
 # Thread Block Scheduler Interference
 
-This subfolder contains the supporting code for the Thread Block Scheduler interference experiment in section 4.2 of the paper. We use the Llama3.1-8B model and a `SleepKernel` to showcase that the thread block scheduler will serialize kernels rather than executing them concurrently if there are not enough SM resources left anymore to schedule the thread blocks of the second kernel. We have conducted the experiment on an H100 GPU.
+This directory contains the supporting code for the **Thread Block Scheduler** interference experiment described in **Section 4.2** of the paper.
+
+We use the Llama3.1-8B model together with a `SleepKernel` to demonstrate that the GPU thread block scheduler may **serialize kernel execution** when insufficient SM resources remain to schedule thread blocks from multiple kernels concurrently. The experiment in the paper was conducted on an **NVIDIA H100** GPU.
 
 ## Prerequisites
-1. Don't forget to compile the interference kernels for your GPU architecture for your GPU architecture into the `libinterference_kernels.so` library.
-2. In your `compute_config.json` file, ensure that
-    - `shared_lib` points to your `libinterference_kernels.so` library.
-    - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on.
-    - `intra_sm = True` and `use_gcontexts = False` since we are running some intra-SM experiments and do NOT want to use CUDA Green
+Before running the experiments:
+1. Compile the interference kernels for your GPU architecture to produce the `libinterference_kernels.so` library.
+2. In your `sleep_config.json` configuration file, ensure that:
+    - `shared_lib` points to the absolute path of `libinterference_kernels.so`.
+    - `num_tb` and `num_threads_per_block` are chosen appropriately for your GPU.
+    - `intra_sm = true` and `use_gcontexts = false`, since this is an **intra-SM** experiment and should **not** use CUDA Green Contexts.
 
 ## Running the experiment
 ```bash
 bash bench_tb.sh
 ```
 
-The script will run the model in isolation on the entire GPU first and then run the model when colocated with the `sleep` kernel for a given batch and input prompt size. It will generate an `nsys` trace for both executions, that you can use to verify whether the execution is serialized or not.
+This script performs two runs:
+1. **Baseline**: The model is executed in isolation on the full GPU.
+2. **Colocation**: The model is executed concurrently with the `SleepKernel` for the specified batch size and input prompt length.
+
+For both runs, the script generates an **Nsight Systems trace**. You can inspect these traces to determine whether kernel execution proceeds concurrently or becomes serialized due to thread block scheduling constraints.
