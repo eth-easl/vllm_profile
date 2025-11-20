@@ -1,12 +1,19 @@
 # GEMM Shared Memory Interference
-This subfolder contains supporting code and scripts for measuring the sensitivity of Genral Matrix Matrix Multiplication (GEMM) to interference in shared memory. The relevant section of the paper is **4.4.1**. We use the `SharedMemCopyKernel` in order to create interference in shared memory. By controlling the memory access stride, we can control the resulting number of bank conflicts in shared memory and can thereby increase the pressure on the Shared Memory Pipeline Utilization.
+
+This directory contains supporting code and scripts for measuring the sensitivity of **General Matrix–Matrix Multiplication (GEMM)** to interference in **shared memory**. The corresponding evaluation appears in **Section 4.4.1** of the paper.
+
+We use the `SharedMemCopyKernel` to introduce controlled pressure on shared memory. By adjusting the memory access **stride**, we vary the degree of shared memory **bank conflicts**, thereby increasing shared memory pipeline utilization and inducing interference.
 
 ## Prerequisities
-1. Don't forget to compile the interference kernels for your GPU architecture into the `libinterference_kernels.so` library.
+1. Compile the interference kernels for your GPU architecture to produce the `libinterference_kernels.so` library.
 2. You need to have [PyTorch](https://pytorch.org) installed.
 
 ## Measuring Inteference under Colocation
-Measure the performance of GEMM while colocated to an interference kernel in shared memory. The script will first measure the performance of the GEMM kernel when run in isolation and then colocate it next to the interference kernel. It will therefore launch one long running instance of the `SharedMemCopyKernel` supposed to overlap with all the executions of the GEMM kernel. Make sure to adapt the input arguments based on your runtime environment and GPU.
+The `run_gemm.py` script measures GEMM performance under two conditions:
+1. **Isolation**:  GEMM runs without interference.
+2. **Colocation**: GEMM runs concurrently with a long-running instance of `SharedMemCopyKernel`, configured to remain active throughout all GEMM executions.
+
+Customize the GEMM dimensions and shared memory interference parameters based on your system and GPU:
 
 ```code
 python3 run_gemm.py \
@@ -21,9 +28,14 @@ python3 run_gemm.py \
     --num_runs <number of runs of the experiment>
 ```
 
-## Collecting the nsys trace
-To ensure that both kernels are overlapping during colocation, you can collect the Nsight Systems Trace with the script. If necessary increase [num_itrs](./run_gemm.py#L76) inside the kernel to ensure it properly overlaps with all GEMM executions.
+Ensure that the kernel runtime is sufficiently long to overlap with the full sequence of GEMM executions.
+
+## Collecting the Nsight Systems Trace
+To verify that GEMM and the interference kernel overlap temporally during colocation, you may collect an Nsight Systems trace:
+
 
 ```bash
 bash nsys_profile_colocation.sh
 ```
+
+If necessary, increase [num_itrs](./run_gemm.py#L76) to ensure that the interference kernel runs long enough to overlap all GEMM launches.
