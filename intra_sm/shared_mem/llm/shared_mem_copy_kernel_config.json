@@ -1,0 +1,18 @@
+{
+  "kernel_name": "SharedMemCopyKernel",
+  "init_args": {
+    "shared_lib": "/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+    "use_gcontexts": false,
+    "num_floats": 512
+  },
+  "run_args": {
+    "num_tb": 82,
+    "num_threads_per_block": 128,
+    "dynamic_shared_mem": 2048,
+    "stride": 32,
+    "num_itrs": 10000000
+  },
+  "num_requests": 10,
+  "inter_sm": false,
+  "intra_sm": true
+}

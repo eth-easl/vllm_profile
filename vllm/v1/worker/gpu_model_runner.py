@@ -1119,10 +1119,12 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             f"================= Inside execute_model, PID is {os.getpid()} times_called is {self.times_called}, PROFS: {self.profile_prefill}, {self.profile_decode}, {self.profile_full}, profile_step_start is {self.profile_step_start}")
 
         if (self.profile_prefill or self.profile_full) and (self.times_called == self.profile_step_start):
-            print(f"================= Start profiling")
+            # start profiling before first token is generated
+            print(f"================= Start profiling prefill/full")
             torch.cuda.cudart().cudaProfilerStart()
         elif self.profile_decode and (self.times_called == (self.profile_step_start + 1)):
-            print(f"================= Start profiling")
+            # we only start profiling after the first token has been generated
+            print(f"================= Start profiling decode")
             torch.cuda.cudart().cudaProfilerStart()
 
         if has_kv_transfer_group():
@@ -1133,9 +1135,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         if not scheduler_output.total_num_scheduled_tokens:
             # Return empty ModelRunnerOutput if there's no work to do.
             if (self.profile_decode or self.profile_full):
-                # end of benchmark
-                # print(f"============ END OF BENCHMARK")
-                self.data.sync_stream(1)
+                print(f"================= Stop profiling decode/full")
+                torch.cuda.synchronize()
                 torch.cuda.cudart().cudaProfilerStop()
             self.times_called += 1
             if self.inter_config and self.inter_config.inter_sm:
@@ -1432,7 +1433,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             get_kv_transfer_group().clear_connector_metadata()
 
         if self.profile_prefill and (self.times_called == self.profile_step_start):
-            print(f"================= Stop profiling")
+            # we only want to profile the generation of the first token for prefill
+            print(f"================= Stop profiling prefill")
             torch.cuda.cudart().cudaProfilerStop()
 
         self.end_event.record()

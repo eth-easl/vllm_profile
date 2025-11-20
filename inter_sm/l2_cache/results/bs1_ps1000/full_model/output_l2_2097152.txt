@@ -1,178 +1,0 @@
-INFO 07-05 17:23:59 [__init__.py:248] Automatically detected platform cuda.
-True 68
-INFO 07-05 17:24:16 [config.py:761] This model supports multiple tasks: {'generate', 'score', 'embed', 'reward', 'classify'}. Defaulting to 'generate'.
-************************************************** interference_config_json is inter_sm/l2_cache/l2_kernel_config.json
-INFO 07-05 17:24:18 [core.py:59] Initializing a V1 LLM engine (v0.1.dev6398+gd82dce9.d20250701) with config: model='meta-llama/Meta-Llama-3.1-8B-Instruct', speculative_config=None, tokenizer='meta-llama/Meta-Llama-3.1-8B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, override_neuron_config={}, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto,  device_config=cuda, decoding_config=DecodingConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_backend=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=None, served_model_name=meta-llama/Meta-Llama-3.1-8B-Instruct, num_scheduler_steps=1, multi_step_stream_outputs=True, enable_prefix_caching=True, chunked_prefill_enabled=False, use_async_output_proc=True, pooler_config=None, compilation_config={"level":3,"custom_ops":["none"],"splitting_ops":["vllm.unified_attention","vllm.unified_attention_with_output"],"use_inductor":true,"compile_sizes":[],"use_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[512,504,496,488,480,472,464,456,448,440,432,424,416,408,400,392,384,376,368,360,352,344,336,328,320,312,304,296,288,280,272,264,256,248,240,232,224,216,208,200,192,184,176,168,160,152,144,136,128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8,4,2,1],"max_capture_size":512}
-WARNING 07-05 17:24:19 [utils.py:2587] Methods determine_num_available_blocks,device_config,get_cache_block_size_bytes,initialize_cache not implemented in <vllm.v1.worker.gpu_worker.Worker object at 0x7f10ddcf83a0>
-INFO 07-05 17:24:20 [parallel_state.py:1004] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0
-At copy kernel, with idx 1
-Before calling init copy
-INFO 07-05 17:24:24 [cuda.py:221] Using Flash Attention backend on V1 engine.
-WARNING 07-05 17:24:24 [topk_topp_sampler.py:69] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
-INFO 07-05 17:24:24 [gpu_model_runner.py:1495] Starting to load model meta-llama/Meta-Llama-3.1-8B-Instruct...
-LlamaForCausalLM(
-  (model): LlamaModel(
-    (embed_tokens): VocabParallelEmbedding(num_embeddings=128256, embedding_dim=4096, org_vocab_size=128256, num_embeddings_padded=128256, tp_size=1)
-    (layers): ModuleList(
-      (0-31): 32 x LlamaDecoderLayer(
-        (self_attn): LlamaAttention(
-          (qkv_proj): QKVParallelLinear(in_features=4096, output_features=6144, bias=False, tp_size=1, gather_output=False)
-          (o_proj): RowParallelLinear(input_features=4096, output_features=4096, bias=False, tp_size=1, reduce_results=True)
-          (rotary_emb): Llama3RotaryEmbedding(head_size=128, rotary_dim=128, max_position_embeddings=131072, base=500000, is_neox_style=True)
-          (attn): Attention(head_size=128, num_heads=32, num_kv_heads=8, scale=0.08838834764831845, backend=FlashAttentionImpl)
-        )
-        (mlp): LlamaMLP(
-          (gate_up_proj): MergedColumnParallelLinear(in_features=4096, output_features=28672, bias=False, tp_size=1, gather_output=False)
-          (down_proj): RowParallelLinear(input_features=14336, output_features=4096, bias=False, tp_size=1, reduce_results=True)
-          (act_fn): SiluAndMul()
-        )
-        (input_layernorm): RMSNorm(hidden_size=4096, eps=1e-05)
-        (post_attention_layernorm): RMSNorm(hidden_size=4096, eps=1e-05)
-      )
-    )
-    (norm): RMSNorm(hidden_size=4096, eps=1e-05)
-  )
-  (lm_head): ParallelLMHead(num_embeddings=128256, embedding_dim=4096, org_vocab_size=128256, num_embeddings_padded=128256, tp_size=1)
-  (logits_processor): LogitsProcessor(vocab_size=128256, forg_vocab_size=128256, scale=1.0, logits_as_input=False)
-)
-INFO 07-05 17:24:25 [weight_utils.py:257] Using model weights format ['*.safetensors']
-INFO 07-05 17:24:28 [default_loader.py:281] Loading weights took 2.21 seconds
-INFO 07-05 17:24:28 [gpu_model_runner.py:1513] Model loading took 14.9889 GiB and 3.455905 seconds
-INFO 07-05 17:24:35 [backends.py:437] Using cache directory: /home/elpaul/.cache/vllm/torch_compile_cache/c8f43fe9e4/rank_0_0 for vLLM's torch.compile
-INFO 07-05 17:24:35 [backends.py:447] Dynamo bytecode transform time: 6.83 s
-INFO 07-05 17:24:40 [backends.py:119] Directly load the compiled graph(s) for shape None from the cache, took 4.237 s
-INFO 07-05 17:24:40 [monitor.py:33] torch.compile takes 6.83 s in total
-INFO 07-05 17:24:41 [kv_cache_utils.py:639] GPU KV cache size: 555,360 tokens
-INFO 07-05 17:24:41 [kv_cache_utils.py:642] Maximum concurrency for 2,048 tokens per request: 271.17x
-INFO 07-05 17:25:04 [gpu_model_runner.py:1857] Graph capturing finished in 23 secs, took 0.67 GiB
-INFO 07-05 17:25:04 [core.py:161] init engine (profile, create kv cache, warmup model) took 35.88 seconds
-INFO 07-05 17:25:04 [core_client.py:442] Core engine process 0 ready.
-================= Inside execute_model, PID is 1544473 times_called is 0, PROFS: False, True, False, profile_step_start is 44
-Step 0 took 81.52713775634766 ms
-================= Inside execute_model, PID is 1544473 times_called is 1, PROFS: False, True, False, profile_step_start is 44
-********* Before barrier
-Step 1 took 4460.57177734375 ms
-================= Inside execute_model, PID is 1544473 times_called is 2, PROFS: False, True, False, profile_step_start is 44
-Step 2 took 8.656415939331055 ms
-================= Inside execute_model, PID is 1544473 times_called is 3, PROFS: False, True, False, profile_step_start is 44
-Step 3 took 8.235039710998535 ms
-================= Inside execute_model, PID is 1544473 times_called is 4, PROFS: False, True, False, profile_step_start is 44
-Step 4 took 8.242015838623047 ms
-================= Inside execute_model, PID is 1544473 times_called is 5, PROFS: False, True, False, profile_step_start is 44
-Step 5 took 8.255647659301758 ms
-================= Inside execute_model, PID is 1544473 times_called is 6, PROFS: False, True, False, profile_step_start is 44
-Step 6 took 8.230688095092773 ms
-================= Inside execute_model, PID is 1544473 times_called is 7, PROFS: False, True, False, profile_step_start is 44
-Step 7 took 8.232383728027344 ms
-================= Inside execute_model, PID is 1544473 times_called is 8, PROFS: False, True, False, profile_step_start is 44
-Step 8 took 8.249471664428711 ms
-================= Inside execute_model, PID is 1544473 times_called is 9, PROFS: False, True, False, profile_step_start is 44
-Step 9 took 8.231616020202637 ms
-================= Inside execute_model, PID is 1544473 times_called is 10, PROFS: False, True, False, profile_step_start is 44
-================= Inside execute_model, PID is 1544473 times_called is 11, PROFS: False, True, False, profile_step_start is 44
-Step 11 took 72.28368377685547 ms
-================= Inside execute_model, PID is 1544473 times_called is 12, PROFS: False, True, False, profile_step_start is 44
-********* Before barrier
-Step 12 took 10.27184009552002 ms
-================= Inside execute_model, PID is 1544473 times_called is 13, PROFS: False, True, False, profile_step_start is 44
-Step 13 took 9.914463996887207 ms
-================= Inside execute_model, PID is 1544473 times_called is 14, PROFS: False, True, False, profile_step_start is 44
-Step 14 took 9.919872283935547 ms
-================= Inside execute_model, PID is 1544473 times_called is 15, PROFS: False, True, False, profile_step_start is 44
-Step 15 took 9.882271766662598 ms
-================= Inside execute_model, PID is 1544473 times_called is 16, PROFS: False, True, False, profile_step_start is 44
-Step 16 took 9.899040222167969 ms
-================= Inside execute_model, PID is 1544473 times_called is 17, PROFS: False, True, False, profile_step_start is 44
-Step 17 took 9.856127738952637 ms
-================= Inside execute_model, PID is 1544473 times_called is 18, PROFS: False, True, False, profile_step_start is 44
-Step 18 took 9.904671669006348 ms
-================= Inside execute_model, PID is 1544473 times_called is 19, PROFS: False, True, False, profile_step_start is 44
-Step 19 took 9.894816398620605 ms
-================= Inside execute_model, PID is 1544473 times_called is 20, PROFS: False, True, False, profile_step_start is 44
-Step 20 took 9.873663902282715 ms
-================= Inside execute_model, PID is 1544473 times_called is 21, PROFS: False, True, False, profile_step_start is 44
-================= Inside execute_model, PID is 1544473 times_called is 22, PROFS: False, True, False, profile_step_start is 44
-Step 22 took 72.2408676147461 ms
-================= Inside execute_model, PID is 1544473 times_called is 23, PROFS: False, True, False, profile_step_start is 44
-********* Before barrier
-Step 23 took 10.24124813079834 ms
-================= Inside execute_model, PID is 1544473 times_called is 24, PROFS: False, True, False, profile_step_start is 44
-Step 24 took 9.892800331115723 ms
-================= Inside execute_model, PID is 1544473 times_called is 25, PROFS: False, True, False, profile_step_start is 44
-Step 25 took 9.852416038513184 ms
-================= Inside execute_model, PID is 1544473 times_called is 26, PROFS: False, True, False, profile_step_start is 44
-Step 26 took 9.919487953186035 ms
-================= Inside execute_model, PID is 1544473 times_called is 27, PROFS: False, True, False, profile_step_start is 44
-Step 27 took 9.918720245361328 ms
-================= Inside execute_model, PID is 1544473 times_called is 28, PROFS: False, True, False, profile_step_start is 44
-Step 28 took 9.84768009185791 ms
-================= Inside execute_model, PID is 1544473 times_called is 29, PROFS: False, True, False, profile_step_start is 44
-Step 29 took 9.864800453186035 ms
-================= Inside execute_model, PID is 1544473 times_called is 30, PROFS: False, True, False, profile_step_start is 44
-Step 30 took 9.883935928344727 ms
-================= Inside execute_model, PID is 1544473 times_called is 31, PROFS: False, True, False, profile_step_start is 44
-Step 31 took 9.893407821655273 ms
-================= Inside execute_model, PID is 1544473 times_called is 32, PROFS: False, True, False, profile_step_start is 44
-================= Inside execute_model, PID is 1544473 times_called is 33, PROFS: False, True, False, profile_step_start is 44
-Step 33 took 72.23049926757812 ms
-================= Inside execute_model, PID is 1544473 times_called is 34, PROFS: False, True, False, profile_step_start is 44
-********* Before barrier
-Step 34 took 10.229472160339355 ms
-================= Inside execute_model, PID is 1544473 times_called is 35, PROFS: False, True, False, profile_step_start is 44
-Step 35 took 9.90329647064209 ms
-================= Inside execute_model, PID is 1544473 times_called is 36, PROFS: False, True, False, profile_step_start is 44
-Step 36 took 9.907232284545898 ms
-================= Inside execute_model, PID is 1544473 times_called is 37, PROFS: False, True, False, profile_step_start is 44
-Step 37 took 9.901056289672852 ms
-================= Inside execute_model, PID is 1544473 times_called is 38, PROFS: False, True, False, profile_step_start is 44
-Step 38 took 9.89408016204834 ms
-================= Inside execute_model, PID is 1544473 times_called is 39, PROFS: False, True, False, profile_step_start is 44
-Step 39 took 9.889663696289062 ms
-================= Inside execute_model, PID is 1544473 times_called is 40, PROFS: False, True, False, profile_step_start is 44
-Step 40 took 9.892736434936523 ms
-================= Inside execute_model, PID is 1544473 times_called is 41, PROFS: False, True, False, profile_step_start is 44
-Step 41 took 9.899616241455078 ms
-================= Inside execute_model, PID is 1544473 times_called is 42, PROFS: False, True, False, profile_step_start is 44
-Step 42 took 9.846464157104492 ms
-================= Inside execute_model, PID is 1544473 times_called is 43, PROFS: False, True, False, profile_step_start is 44
-================= Inside execute_model, PID is 1544473 times_called is 44, PROFS: False, True, False, profile_step_start is 44
-Step 44 took 72.94550323486328 ms
-================= Inside execute_model, PID is 1544473 times_called is 45, PROFS: False, True, False, profile_step_start is 44
-================= Start profiling
-********* Before barrier
-Step 45 took 10.507328033447266 ms
-================= Inside execute_model, PID is 1544473 times_called is 46, PROFS: False, True, False, profile_step_start is 44
-Step 46 took 10.004032135009766 ms
-================= Inside execute_model, PID is 1544473 times_called is 47, PROFS: False, True, False, profile_step_start is 44
-Step 47 took 9.923551559448242 ms
-================= Inside execute_model, PID is 1544473 times_called is 48, PROFS: False, True, False, profile_step_start is 44
-Step 48 took 9.884415626525879 ms
-================= Inside execute_model, PID is 1544473 times_called is 49, PROFS: False, True, False, profile_step_start is 44
-Step 49 took 9.872032165527344 ms
-================= Inside execute_model, PID is 1544473 times_called is 50, PROFS: False, True, False, profile_step_start is 44
-Step 50 took 9.87007999420166 ms
-================= Inside execute_model, PID is 1544473 times_called is 51, PROFS: False, True, False, profile_step_start is 44
-Step 51 took 9.887231826782227 ms
-================= Inside execute_model, PID is 1544473 times_called is 52, PROFS: False, True, False, profile_step_start is 44
-Step 52 took 9.897760391235352 ms
-================= Inside execute_model, PID is 1544473 times_called is 53, PROFS: False, True, False, profile_step_start is 44
-Step 53 took 9.843199729919434 ms
-================= Inside execute_model, PID is 1544473 times_called is 54, PROFS: False, True, False, profile_step_start is 44
------------- Exiting!
-Model initialization completed
-profile_external_loop is False, PID is 1544224
-Example 0
-================ Batch 0 done!
-Example 1
-================ Batch 1 done!
-Example 2
-================ Batch 2 done!
-Example 3
-================ Batch 3 done!
-Example 4
-================ Batch 4 done!
-Collecting data...
-Generating '/tmp/nsys-report-c36b.qdstrm'
-[1/1] [0%                          ] output_2097152.nsys-rep[1/1] [0%                          ] output_2097152.nsys-rep[1/1] [=========43%                ] output_2097152.nsys-rep[1/1] [=====30%                    ] output_2097152.nsys-rep[1/1] [=====31%                    ] output_2097152.nsys-rep[1/1] [=====32%                    ] output_2097152.nsys-rep[1/1] [======33%                   ] output_2097152.nsys-rep[1/1] [======34%                   ] output_2097152.nsys-rep[1/1] [====26%                     ] output_2097152.nsys-rep[1/1] [====27%                     ] output_2097152.nsys-rep[1/1] [====28%                     ] output_2097152.nsys-rep[1/1] [=====29%                    ] output_2097152.nsys-rep[1/1] [=====30%                    ] output_2097152.nsys-rep[1/1] [===24%                      ] output_2097152.nsys-rep[1/1] [==20%                       ] output_2097152.nsys-rep[1/1] [=17%                        ] output_2097152.nsys-rep[1/1] [=====31%                    ] output_2097152.nsys-rep[1/1] [====27%                     ] output_2097152.nsys-rep[1/1] [===24%                      ] output_2097152.nsys-rep[1/1] [===22%                      ] output_2097152.nsys-rep[1/1] [==20%                       ] output_2097152.nsys-rep[1/1] [==18%                       ] output_2097152.nsys-rep[1/1] [=17%                        ] output_2097152.nsys-rep[1/1] [=16%                        ] output_2097152.nsys-rep[1/1] [=15%                        ] output_2097152.nsys-rep[1/1] [14%                         ] output_2097152.nsys-rep[1/1] [==21%                       ] output_2097152.nsys-rep[1/1] [====27%                     ] output_2097152.nsys-rep[1/1] [======33%                   ] output_2097152.nsys-rep[1/1] [=======39%                  ] output_2097152.nsys-rep[1/1] [=========45%                ] output_2097152.nsys-rep[1/1] [===========50%              ] output_2097152.nsys-rep[1/1] [============56%             ] output_2097152.nsys-rep[1/1] [==============62%           ] output_2097152.nsys-rep[1/1] [================68%         ] output_2097152.nsys-rep[1/1] [=================73%        ] output_2097152.nsys-rep[1/1] [===================79%      ] output_2097152.nsys-rep[1/1] [====================84%     ] output_2097152.nsys-rep[1/1] [=====================88%    ] output_2097152.nsys-rep[1/1] [=====================89%    ] output_2097152.nsys-rep[1/1] [========================100%] output_2097152.nsys-rep[1/1] [========================100%] output_2097152.nsys-rep
-Generated:
-	/pub/scratch/elpaul/vllm_profile/inter_sm/l2_cache/results/bs1_ps1000/full_model/output_2097152.nsys-rep

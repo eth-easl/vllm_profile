@@ -115,6 +115,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # traces to plot, expected in sqlite format
+    # TODO: ensure that you have collected these traces
     traces = ["iso", "fma_fp32_ilp2", "fma_fp32_ilp4"]
 
     lats = {}
@@ -144,6 +145,7 @@ if __name__ == "__main__":
         plot_name = f"{plot_name}.png" if not args.bar else f"{plot_name}_bar.png"
 
     # set limit IPCs for the traces
+    # TODO: update the limits based on your GPU
     metric_ax.axhline(4-2.06, color="black", linestyle="--", label="ilp2 IPC limit")
     metric_ax.axhline(4-3.45, color="black", linestyle=":", label="ilp4 IPC limit")
 
@@ -154,6 +156,5 @@ if __name__ == "__main__":
     labels = lat_labels + met_labels
     plt.legend(handles, labels, loc="center left", bbox_to_anchor=(1.1, 0.5))
 
-    plt.title("Gemma3-1B Decode with single hidden layer")
     plt.tight_layout()
     plt.savefig(os.path.join(args.input_folder, plot_name))

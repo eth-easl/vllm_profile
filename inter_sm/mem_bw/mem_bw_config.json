@@ -1,0 +1,19 @@
+{
+  "kernel_name": "CopyKernel",
+  "init_args": {
+    "shared_lib": "/home/elpaul/vllm_profile/vllm/interference/build/libinterference_kernels.so",
+    "use_gcontexts": true,
+    "num_floats": 1073741824
+  },
+  "run_args": {
+    "num_tb": 136,
+    "num_threads_per_block": 1024,
+    "num_floats": 1073741824,
+    "num_itrs": 100,
+    "set_percentage": false
+  },
+  "inter_sm": true,
+  "intra_sm": false,
+  "num_warmup": 5,
+  "num_requests": 6
+}

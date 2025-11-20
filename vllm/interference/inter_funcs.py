@@ -114,10 +114,10 @@ class ComputeKernel:
         self.compute_kernel_data = self.lib.init_compute_memory(num_floats, global_data.global_context_info, idx)
 
     def run(
-        self, kernel_name: str, num_tb: int, num_threads_per_block: int, num_itrs: int
+        self, kernel_name: str, num_tb: int, num_threads_per_block: int, num_itrs: int, set_percentage: bool
     ) -> None:
         self.lib.run_compute_kernel(
-            kernel_name.encode("utf-8"), self.compute_kernel_data, num_tb, num_threads_per_block, num_itrs
+            kernel_name.encode("utf-8"), self.compute_kernel_data, num_tb, num_threads_per_block, num_itrs, set_percentage
         )
 
 
@@ -154,10 +154,10 @@ class CopyKernel:
         self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
 
     def run(
-        self, num_tb: int, num_threads_per_block: int, num_floats: int, num_itrs: int
+        self, num_tb: int, num_threads_per_block: int, num_floats: int, num_itrs: int, set_percentage: bool
     ) -> None:
         self.lib.run_copy_kernel(
-            self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs
+            self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs, set_percentage
         )
 
 class L2Kernel:
@@ -192,10 +192,10 @@ class L2Kernel:
         self.copy_kernel_data = self.lib.init_copy_memory(num_floats, global_data.global_context_info, idx)
 
     def run(
-        self, num_tb: int, num_threads_per_block: int, num_floats: int, num_itrs: int
+        self, num_tb: int, num_threads_per_block: int, num_floats: int, num_itrs: int, set_percentage: bool
     ) -> None:
         self.lib.run_l2_kernel(
-            self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs
+            self.copy_kernel_data, num_tb, num_threads_per_block, num_floats, num_itrs, set_percentage
         )
 
 class SharedMemCopyKernel:

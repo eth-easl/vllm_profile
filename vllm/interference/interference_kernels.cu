@@ -106,12 +106,6 @@ __global__ void fma_fp32_ilp4(float *a, float *b, float *c, long long num_itrs)
         op6 = __fmaf_rn(op1, op2, op6);
     }
     c[threadIdx.x] = op3 + op4 + op5 + op6;
-
-    //  for (long long i = 0; i < num_itrs; ++i)
-    // {
-    //     asm volatile("nanosleep.u32 1000;");
-    // }
-
 }
 
 
@@ -141,10 +135,7 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
 
     // treat pointers as float4*
     vec_t *in_vec = reinterpret_cast<vec_t*>(in);
-    // //vec_t *out_vec = reinterpret_cast<vec_t*>(out);
     float res = 0;
-    float outf=0;
-    size_t tid = threadIdx.x + blockIdx.x * blockDim.x;
 
     size_t vec_start = threadIdx.x + blockDim.x * blockIdx.x;
     size_t vec_step = gridDim.x * blockDim.x;
@@ -166,23 +157,14 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
 
 __global__ void l2_kernel(float *in, float *out, long long num_floats, long long num_itr)
 {
-    float val;
-
-    for (long long i = 0; i < num_itr; i++)
+    // copies in to out, using memory coalescing
+    size_t start = threadIdx.x + blockDim.x * blockIdx.x;
+    size_t step = gridDim.x * blockDim.x;
+    for (size_t j = 0; j < num_itr; j++)
     {
-        for (size_t j = threadIdx.x; j < num_floats; j += blockDim.x)
+        for (size_t i = start; i < num_floats; i += step)
         {
-            val = in[j] * in[j];
-
-            for (int offset = 16; offset > 0; offset /= 2)
-            {
-                val += __shfl_down_sync(0xffffffff, val, offset);
-            }
-        }
-
-        if (threadIdx.x % 32 == 0)
-        {
-            out[blockIdx.x] += val;
+            out[i] = in[i];
         }
     }
 }
@@ -272,7 +254,7 @@ void initialize_green_contexts(GlobalContextInfo* ginfo)
     }
 
     printf("Generating descriptors\n");
-    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[0]), &(ginfo->resources[0]), 1)); // TODO: is 1 correct here?
+    CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[0]), &(ginfo->resources[0]), 1));
     CUDA_DRV(cuDevResourceGenerateDesc(&(ginfo->desc[1]), &(ginfo->resources[1]), 1));
 
     printf("Creating green contexts...\n");
@@ -288,7 +270,7 @@ void initialize_green_contexts(GlobalContextInfo* ginfo)
     printf("Set 0 ok.\n");
 
     printf("Creating and associating streams to the green context\n");
-    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0)); // TODO: check 0 here
+    CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[0]), ginfo->gctx[0], CU_STREAM_NON_BLOCKING, 0));
     CUDA_DRV(cuGreenCtxStreamCreate(&(ginfo->streams[1]), ginfo->gctx[1], CU_STREAM_NON_BLOCKING, 0));
     printf("Streams successfully created and associated\n");
 
@@ -463,7 +445,6 @@ extern "C" void run_copy_kernel(CopyKernelData* ckd, int num_tb, int num_threads
     if (set_percentage)
         CUDACHECK(cudaFuncSetAttribute(interf_copy_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, 100));
     interf_copy_kernel<<<num_tb, num_threads_per_tb, 0, ckd->stream>>>(ckd->d_in, ckd->d_out, num_floats, num_itrs);
-    //printf("AFTER RUNNING\n");
 }
 
 

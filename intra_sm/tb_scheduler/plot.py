@@ -31,7 +31,7 @@ def read_sqlite_trace(nsys_trace: str) -> pd.DataFrame:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input_folder", type=str, default="output/llama/bs_1_ps_1000")
+    parser.add_argument("--input_folder", type=str, default="output/llama/bs_1_ps_1000", help="Folder containing iso.sqlite and col.sqlite")
     parser.add_argument("--model", type=str, default="Llama3-8B")
     args = parser.parse_args()
     
@@ -48,7 +48,6 @@ if __name__ == "__main__":
     ax.set_yticks([0.5, 1.5, 3.5])
     ax.set_yticklabels([args.model, "Sleep Kernel", args.model])
     ax.set_xlabel("Time (ms)")
-    # ax.set_title(f"3 decoding steps of {args.model} in isolation and colocation")
     ax.barh(y=0.5, left=model_col_df[START], width=model_col_df[DURATION], height=0.5, color="C0")
     ax.barh(y=1.5, left=sleep_col_df[START], width=sleep_col_df[DURATION], height=0.5, color="C1")
     ax.barh(y=3.5, left=iso_df[START], width=iso_df[DURATION], height=0.5, color="C2")
