@@ -1,5 +1,5 @@
-# Understanding GPU interference one level deeper
-This repository contains the supporting code for our paper “Understanding GPU Resource Interference One Level Deeper.”
+# Understanding GPU Resource Interference One Level Deeper
+This repository contains the supporting code for our paper **Understanding GPU Resource Interference One Level Deeper**.
 It provides an open-source framework for measuring the interference experienced by LLM token generation when colocated with a suite of CUDA kernels designed to stress specific GPU subsystems. The repository builds on a fork of the [vllm-project](https://github.com/vllm-project/vllm) (as of May 2025).
 
 ## Repository Structure
