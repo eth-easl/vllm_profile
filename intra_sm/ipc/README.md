@@ -1,35 +1,43 @@
 # IPC Interference
 
-This subfolder contains supporting code and scripts for measuring the sensitivity of LLM token generation to interference at the warp scheduler level (IPC interference). The relevant section of the paper is **4.4.2**. We use a `ComputeKernel` to put pressure on the warp scheduler. By controlling the Instuction Level Parallelism (ILP) degree of the compute kernel we can control the amount of interference exercised. The paper experiment was executed on an NVIDIA RTX3090 GPU.
+This directory contains supporting code and scripts for measuring the sensitivity of LLM token generation to **warp scheduler interference** (IPC interference). The relevant evaluation appears in **Section 4.4.2** of the paper.
+
+We use a `ComputeKernel` to exert pressure on the warp scheduler. By adjusting the Instruction-Level Parallelism (ILP) of the compute kernel, we control the rate at which instructions are issued and thereby modulate the amount of interference introduced.
+The experiments in the paper were executed on an NVIDIA RTX 3090 GPU.
 
 ## Prerequisites
-1. Don't forget to compile the interference kernels for your GPU architecture into the `libinterference_kernels.so` library.
-2. In your `compute_config.json` file, ensure that
-    - `shared_lib` points to your `libinterference_kernels.so` library.
-    - `num_tb` and `num_threads_per_block` are set with respect to the GPU that you are running on.
-    - `intra_sm = True` and `use_gcontexts = False` since we are running some intra-SM experiments and do NOT want to use CUDA Green
+Before running the experiments:
+1. Compile the interference kernels for your GPU architecture to produce the `libinterference_kernels.so` library.
+2. In your `compute_config.json` configuration file, ensure that:
+    - `shared_lib` points to the absolute path of `libinterference_kernels.so`.
+    - `num_tb` and `num_threads_per_block` are chosen appropriately for your GPU.
+    - `intra_sm = true` and `use_gcontexts = false`, since this is an **intra-SM** experiment and should **not** use CUDA Green Contexts.
 
-## Measuring TBT latency of the full model in the decode phase
+## Measuring TBT Latency During the Full Decode Phase
 ```bash
 bash bench_full_decode.sh
 ```
 
-The `bench_full_decode.sh` script measures the Time Between Tokens (TBT) latency of an LLM. In addition, it generates an `nsys` trace so you can verify that token generation and the interference kernel overlap. You may adjust the values of the different variables as needed. Pay attention to:
-- **Changing the LLM model**: Ensure that you profile the entire model with all its hidden layers by updating the `NUM_HIDDEN_LAYERS` variable accordingly. This variable primarily serves as a safeguard to prevent accidentally running the model with fewer hidden layers due to a previously cached version.
-- **Verifying the `nsys` trace**: Check that the interference kernel runs for the full duration of token generation. Otherwise update the number of iterations in `compute_config.json` if necessary. A new instance of the interference kernel is launched for each token decode iteration. For example, if you generate 5 decode tokens, 5 instances of the interference kernel will be launched.
+This script measures the **Time Between Tokens (TBT)** during the decode phase of an LLM. It also generates an `nsys` trace to verify temporal overlap between the interference kernel and token generation.
 
-## Measuring the latency of a single hidden layer in the decode phase
+Important considerations:
+- **Changing the LLM model**: Update the `NUM_HIDDEN_LAYERS` variable to match the model you are profiling.
+This prevents accidentally running the model with an incomplete configuration due to previously cached metadata.
+- **Verifying the `nsys` trace**: Ensure that the interference kernel runs throughout the full decode interval.
+If it does not, increase the number of iterations (`num_itrs`) in `compute_config.json`.
+
+## Measuring Single Hidden Layer Latency During Decode
 ```bash
 bash bench_single_layer.sh
 ```
 
-The `bench_single_layer.sh` script measures the latency of a single hidden layer in the decode phase (`NUM_HIDDEN_LAYERS=1`). This helper script makes it easier to analyze the effect of interference on a single hidden layer (see Figure 5 of the paper).
+The script measures the latency of a single hidden layer in the decode phase (`NUM_HIDDEN_LAYERS=1`). It simplifies analysis of per-layer interference effects (see Figure 5 in the paper).
 
-## Collecting the IPC metric for each kernel in the hidden layer
+## Collecting IPC Metrics for Kernels in the Hidden Layer
 ```bash
 bash ncu_profile_single_layer.sh
 ```
-The script runs the NCU profiler on the decode phase and collects the `sm__inst_issued.avg.per_cycle_active` (IPC) metric for each kernel in the hidden layer.
+This script runs Nsight Compute on the decode phase and collects `sm__inst_issued.avg.per_cycle_active` (IPC) for each kernel executed within the hidden layer.
 
 ## Plotting the kernel slowdown
 The `generate_plots.sh` script generates slowdown plots for each kernel in a single hidden layer, across different batch sizes and input prompt lengths.
