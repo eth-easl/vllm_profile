@@ -157,23 +157,14 @@ __global__ void interf_copy_kernel(float *in, float *out, long long num_floats, 
 
 __global__ void l2_kernel(float *in, float *out, long long num_floats, long long num_itr)
 {
-    float val;
-
-    for (long long i = 0; i < num_itr; i++)
+    // copies in to out, using memory coalescing
+    size_t start = threadIdx.x + blockDim.x * blockIdx.x;
+    size_t step = gridDim.x * blockDim.x;
+    for (size_t j = 0; j < num_itr; j++)
     {
-        for (size_t j = threadIdx.x; j < num_floats; j += blockDim.x)
+        for (size_t i = start; i < num_floats; i += step)
         {
-            val = in[j] * in[j];
-
-            for (int offset = 16; offset > 0; offset /= 2)
-            {
-                val += __shfl_down_sync(0xffffffff, val, offset);
-            }
-        }
-
-        if (threadIdx.x % 32 == 0)
-        {
-            out[blockIdx.x] += val;
+            out[i] = in[i];
         }
     }
 }
