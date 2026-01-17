@@ -1,5 +1,5 @@
 # Understanding GPU Resource Interference One Level Deeper
-This repository contains the supporting code for our paper **Understanding GPU Resource Interference One Level Deeper**.
+This repository contains the supporting code for our paper [Understanding GPU Resource Interference One Level Deeper](https://dl.acm.org/doi/abs/10.1145/3772052.3772270).
 It provides an open-source framework for measuring the interference experienced by LLM token generation when colocated with a suite of CUDA kernels designed to stress specific GPU subsystems. The repository builds on a fork of the [vllm-project](https://github.com/vllm-project/vllm) (as of May 2025).
 
 ## Repository Structure
@@ -128,3 +128,20 @@ In the [execute_model](vllm/v1/worker/gpu_model_runner.py#L1111) function, CUDA 
 
 ## Citation
 If you use our benchmarks, profiling methodology, or reproduce our experiments, please cite our paper.
+```bibtex
+@inproceedings{elvinger2025gpuinterf,
+  author = {Elvinger, Paul and Strati, Foteini and Jerger, Natalie Enright and Klimovic, Ana},
+  title = {Understanding GPU Resource Interference One Level Deeper},
+  year = {2026},
+  isbn = {9798400722769},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  url = {https://doi.org/10.1145/3772052.3772270},
+  doi = {10.1145/3772052.3772270},
+  booktitle = {Proceedings of the 2025 ACM Symposium on Cloud Computing},
+  pages = {687–694},
+  numpages = {8},
+  keywords = {GPU interference, GPU utilization},
+  series = {SoCC '25}
+}
+```
